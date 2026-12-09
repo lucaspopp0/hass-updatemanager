@@ -1,3 +1,3 @@
 # v0.0.6315.0
- * [`ce21d133`](https://github.com/lucaspopp0/hass-updatemanager/commit/ce21d133) [bot] v0.0.6314.0
+ * [`4c9afdc9`](https://github.com/lucaspopp0/hass-updatemanager/commit/4c9afdc9) [bot] v0.0.6315.0
 
