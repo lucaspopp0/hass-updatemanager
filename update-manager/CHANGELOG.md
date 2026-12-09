@@ -1,3 +1,3 @@
-# v0.0.5840.0
- * [`fcc21048`](https://github.com/lucaspopp0/hass-updatemanager/commit/fcc21048) [bot] v0.0.5840.0
+# v0.0.5841.0
+ * [`06eb4a8d`](https://github.com/lucaspopp0/hass-updatemanager/commit/06eb4a8d) [bot] v0.0.5840.0
 
