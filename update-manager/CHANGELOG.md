@@ -1,3 +1,3 @@
-# v0.0.6267.0
- * [`fb2db0cc`](https://github.com/lucaspopp0/hass-updatemanager/commit/fb2db0cc) [bot] v0.0.6267.0
+# v0.0.6268.0
+ * [`80739135`](https://github.com/lucaspopp0/hass-updatemanager/commit/80739135) [bot] v0.0.6267.0
 
