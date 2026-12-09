@@ -1,3 +1,3 @@
-# v0.0.6038.0
- * [`fda5562c`](https://github.com/lucaspopp0/hass-updatemanager/commit/fda5562c) [bot] v0.0.6038.0
+# v0.0.6039.0
+ * [`32470752`](https://github.com/lucaspopp0/hass-updatemanager/commit/32470752) [bot] v0.0.6038.0
 
