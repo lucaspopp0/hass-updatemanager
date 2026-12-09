@@ -1,3 +1,3 @@
-# v0.0.6431.0
- * [`f16fddb1`](https://github.com/lucaspopp0/hass-updatemanager/commit/f16fddb1) [bot] v0.0.6431.0
+# v0.0.6432.0
+ * [`faaf912a`](https://github.com/lucaspopp0/hass-updatemanager/commit/faaf912a) [bot] v0.0.6431.0
 
