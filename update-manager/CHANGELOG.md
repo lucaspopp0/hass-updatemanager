@@ -1,3 +1,3 @@
-# v0.0.6149.0
- * [`fac4fa49`](https://github.com/lucaspopp0/hass-updatemanager/commit/fac4fa49) [bot] v0.0.6149.0
+# v0.0.6150.0
+ * [`dbfb1c84`](https://github.com/lucaspopp0/hass-updatemanager/commit/dbfb1c84) [bot] v0.0.6149.0
 
