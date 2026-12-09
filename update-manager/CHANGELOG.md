@@ -1,3 +1,3 @@
-# v0.0.6158.0
- * [`fab164c4`](https://github.com/lucaspopp0/hass-updatemanager/commit/fab164c4) [bot] v0.0.6158.0
+# v0.0.6159.0
+ * [`1c5a3390`](https://github.com/lucaspopp0/hass-updatemanager/commit/1c5a3390) [bot] v0.0.6158.0
 
