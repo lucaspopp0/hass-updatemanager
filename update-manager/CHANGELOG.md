@@ -1,3 +1,3 @@
-# v0.0.6022.0
- * [`ec9179cc`](https://github.com/lucaspopp0/hass-updatemanager/commit/ec9179cc) [bot] v0.0.6022.0
+# v0.0.6023.0
+ * [`dac1b99d`](https://github.com/lucaspopp0/hass-updatemanager/commit/dac1b99d) [bot] v0.0.6022.0
 
