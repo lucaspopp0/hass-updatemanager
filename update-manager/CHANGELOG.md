@@ -1,3 +1,3 @@
-# v0.0.5934.0
- * [`fce00311`](https://github.com/lucaspopp0/hass-updatemanager/commit/fce00311) [bot] v0.0.5934.0
+# v0.0.5935.0
+ * [`8708d417`](https://github.com/lucaspopp0/hass-updatemanager/commit/8708d417) [bot] v0.0.5934.0
 
