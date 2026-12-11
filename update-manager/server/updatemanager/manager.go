@@ -40,8 +40,22 @@ func NewManager(cfg Config) Manager {
 	}
 }
 
+// How often to ask Home Assistant to re-check for new updates
+const refreshInterval = 15 * time.Minute
+
 func (m *manager) Run() error {
+	var lastRefresh time.Time
+
 	for {
+		if time.Since(lastRefresh) >= refreshInterval {
+			// A failed refresh shouldn't stop the manager; try again next interval
+			if err := m.HomeAssistant.RefreshUpdates(); err != nil {
+				fmt.Printf("error refreshing updates: %v\n", err)
+			}
+
+			lastRefresh = time.Now()
+		}
+
 		updates, err := m.CheckForUpdates()
 		if err != nil {
 			return err

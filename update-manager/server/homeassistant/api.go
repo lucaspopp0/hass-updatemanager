@@ -53,6 +53,10 @@ type API interface {
 	ListUpdates() ([]UpdateEntity, error)
 	GetUpdate(entityID string) (*UpdateEntity, error)
 
+	// RefreshUpdates asks Home Assistant to re-check for updates
+	// (homeassistant.update_entity) on every update entity
+	RefreshUpdates() error
+
 	InstallUpdates(entityIDs []string) error
 
 	Restart() error
