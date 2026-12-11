@@ -3,6 +3,15 @@ ARG GO_BASE
 
 FROM golang:1.27.5 AS go
 
+# Keep the Node version in sync with site/.nvmrc
+FROM --platform=$BUILDPLATFORM node:20.19.5 AS site-build
+
+WORKDIR /site
+COPY site/package.json site/package-lock.json ./
+RUN npm ci
+COPY site/ ./
+RUN npm run build
+
 FROM $BUILD_FROM AS homeassistant
 
 COPY --from=go /usr/local/go /usr/local/go
@@ -15,6 +24,8 @@ COPY ./server /update-manager/server
 WORKDIR /update-manager/server
 RUN go get ./...
 RUN CG_ENABLED=0 go build -o server .
+
+COPY --from=site-build /site/public /update-manager/site/public
 
 COPY run.sh /
 RUN chmod a+x /run.sh
