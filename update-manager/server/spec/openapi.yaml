@@ -18,47 +18,44 @@ components:
         $schema:
           description: A URL to the JSON Schema for this object.
           examples:
-          - https://example.com/api/schemas/ErrorModel.json
+            - https://example.com/api/schemas/ErrorModel.json
           format: uri
           readOnly: true
           type: string
         detail:
-          description: A human-readable explanation specific to this occurrence of
-            the problem.
+          description: A human-readable explanation specific to this occurrence of the problem.
           examples:
-          - Property foo is required but is missing.
+            - Property foo is required but is missing.
           type: string
         errors:
           description: Optional list of individual error details
           items:
             $ref: '#/components/schemas/ErrorDetail'
           type:
-          - array
-          - 'null'
+            - array
+            - "null"
         instance:
-          description: A URI reference that identifies the specific occurrence of
-            the problem.
+          description: A URI reference that identifies the specific occurrence of the problem.
           examples:
-          - https://example.com/error-log/abc123
+            - https://example.com/error-log/abc123
           format: uri
           type: string
         status:
           description: HTTP status code
           examples:
-          - 400
+            - 400
           format: int64
           type: integer
         title:
-          description: A short, human-readable summary of the problem type. This value
-            should not change between occurrences of the error.
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
           examples:
-          - Bad Request
+            - Bad Request
           type: string
         type:
           default: about:blank
           description: A URI reference to human-readable documentation for the error.
           examples:
-          - https://example.com/errors/example
+            - https://example.com/errors/example
           format: uri
           type: string
       type: object
@@ -68,7 +65,7 @@ components:
         $schema:
           description: A URL to the JSON Schema for this object.
           examples:
-          - https://example.com/api/schemas/ListUpdatesResponseBody.json
+            - https://example.com/api/schemas/ListUpdatesResponseBody.json
           format: uri
           readOnly: true
           type: string
@@ -77,10 +74,10 @@ components:
           items:
             $ref: '#/components/schemas/Update'
           type:
-          - array
-          - 'null'
+            - array
+            - "null"
       required:
-      - updates
+        - updates
       type: object
     PingResponseBody:
       additionalProperties: false
@@ -88,17 +85,17 @@ components:
         $schema:
           description: A URL to the JSON Schema for this object.
           examples:
-          - https://example.com/api/schemas/PingResponseBody.json
+            - https://example.com/api/schemas/PingResponseBody.json
           format: uri
           readOnly: true
           type: string
         message:
           description: Always 'pong' when the server is reachable
           examples:
-          - pong
+            - pong
           type: string
       required:
-      - message
+        - message
       type: object
     Update:
       additionalProperties: false
@@ -113,21 +110,21 @@ components:
         name:
           type: string
       required:
-      - entityId
-      - name
-      - installedVersion
-      - latestVersion
+        - entityId
+        - name
+        - installedVersion
+        - latestVersion
       type: object
 info:
   title: Update Manager
-  version: ''
+  version: ""
 openapi: 3.1.0
 paths:
   /api/ping:
     get:
       operationId: ping
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
@@ -144,7 +141,7 @@ paths:
     get:
       operationId: listUpdates
       responses:
-        '200':
+        "200":
           content:
             application/json:
               schema:
@@ -158,5 +155,5 @@ paths:
           description: Error
       summary: List available updates
 servers:
-- description: Site
-  url: ''
+  - description: Site
+    url: ""
