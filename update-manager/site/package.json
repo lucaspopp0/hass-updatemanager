@@ -1,0 +1,25 @@
+{
+  "name": "update-manager-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Update Manager web UI",
+  "author": "lucaspopp0",
+  "scripts": {
+    "develop": "gatsby develop -p 7128",
+    "build": "gatsby build --prefix-paths",
+    "clean": "gatsby clean",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@radix-ui/themes": "^3.3.0",
+    "gatsby": "^5.14.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.19",
+    "@types/react": "^18.2.55",
+    "@types/react-dom": "^18.2.19",
+    "typescript": "^5.3.3"
+  }
+}
