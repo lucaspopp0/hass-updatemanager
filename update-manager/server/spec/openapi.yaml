@@ -1,1 +1,5 @@
-Sending GET http://supervisor/core/api/states
+info:
+  title: Update Manager
+  version: 0.0.0
+openapi: 3.0.3
+paths: {}
