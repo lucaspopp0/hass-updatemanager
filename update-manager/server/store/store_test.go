@@ -68,3 +68,19 @@ func TestMigrateIsIdempotentAndPersistent(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "1d", got.RefreshCadence)
 }
+
+func TestDefaultRefreshCadence(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+
+	got, err := s.GetDefaultRefreshCadence(ctx)
+	require.NoError(t, err)
+	require.Equal(t, DefaultRefreshCadence, got)
+
+	require.NoError(t, s.SetDefaultRefreshCadence(ctx, "6h"))
+	require.NoError(t, s.SetDefaultRefreshCadence(ctx, "2d"))
+
+	got, err = s.GetDefaultRefreshCadence(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "2d", got)
+}

@@ -6,11 +6,11 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-func list(checker Checker) func(context.Context, *struct{}) (*ListUpdateablesResponse, error) {
+func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesResponse, error) {
 	return func(ctx context.Context, request *struct{}) (*ListUpdateablesResponse, error) {
-		found, err := checker.CheckForUpdates()
+		found, err := lister.ListUpdates()
 		if err != nil {
-			return nil, huma.Error502BadGateway("failed to check for updates", err)
+			return nil, huma.Error502BadGateway("failed to list updates", err)
 		}
 
 		updates := make([]Update, 0, len(found))
@@ -20,6 +20,7 @@ func list(checker Checker) func(context.Context, *struct{}) (*ListUpdateablesRes
 				Name:             u.Attributes.FriendlyName,
 				InstalledVersion: u.Attributes.InstalledVersion,
 				LatestVersion:    u.Attributes.LatestVersion,
+				UpdateAvailable:  u.UpdateAvailable(),
 			})
 		}
 

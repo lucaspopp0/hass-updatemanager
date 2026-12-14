@@ -15,17 +15,17 @@ import (
 )
 
 type harness struct {
-	MockChecker *mocks.MockChecker
+	MockLister *mocks.MockLister
 }
 
 func newHarness(t *testing.T) *harness {
-	return &harness{MockChecker: mocks.NewMockChecker(t)}
+	return &harness{MockLister: mocks.NewMockLister(t)}
 }
 
 func TestList(t *testing.T) {
 	t.Run("maps available updates", func(t *testing.T) {
 		h := newHarness(t)
-		h.MockChecker.EXPECT().CheckForUpdates().Return([]homeassistant.UpdateEntity{{
+		h.MockLister.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{{
 			EntityID: "update.core",
 			State:    "on",
 			Attributes: homeassistant.UpdateAttributes{
@@ -36,7 +36,7 @@ func TestList(t *testing.T) {
 		}}, nil)
 
 		_, api := humatest.New(t)
-		Register(api, h.MockChecker)
+		Register(api, h.MockLister)
 
 		resp := api.Get("/api/updateables")
 		require.Equal(t, http.StatusOK, resp.Code)
@@ -48,15 +48,16 @@ func TestList(t *testing.T) {
 			Name:             "Core",
 			InstalledVersion: "1.0",
 			LatestVersion:    "1.1",
+			UpdateAvailable:  true,
 		}}, body.Updates)
 	})
 
 	t.Run("returns bad gateway when the check fails", func(t *testing.T) {
 		h := newHarness(t)
-		h.MockChecker.EXPECT().CheckForUpdates().Return(nil, errors.New("boom"))
+		h.MockLister.EXPECT().ListUpdates().Return(nil, errors.New("boom"))
 
 		_, api := humatest.New(t)
-		Register(api, h.MockChecker)
+		Register(api, h.MockLister)
 
 		resp := api.Get("/api/updateables")
 		assert.Equal(t, http.StatusBadGateway, resp.Code)

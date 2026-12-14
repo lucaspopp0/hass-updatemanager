@@ -12,6 +12,10 @@ import (
 type Manager interface {
 	Run() error
 	CheckForUpdates() ([]homeassistant.UpdateEntity, error)
+
+	// ListUpdates returns every update entity, including those with no update
+	// available.
+	ListUpdates() ([]homeassistant.UpdateEntity, error)
 }
 
 type Config struct {
@@ -79,6 +83,10 @@ func (m *manager) Run() error {
 
 		time.Sleep(time.Minute)
 	}
+}
+
+func (m *manager) ListUpdates() ([]homeassistant.UpdateEntity, error) {
+	return m.HomeAssistant.ListUpdates()
 }
 
 func (m *manager) CheckForUpdates() ([]homeassistant.UpdateEntity, error) {

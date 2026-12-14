@@ -1,4 +1,4 @@
-version: "0.1.6"
+version: "0.1.10"
 name: "Update Manager"
 description: "Configurable update automations"
 slug: "update-manager"
