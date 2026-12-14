@@ -1,3 +1,7 @@
+# v0.1.6
+ * [`b0761dbf`](https://github.com/lucaspopp0/hass-updatemanager/commit/b0761dbf) Restore add-on image so HA pulls prebuilt images (#52)
+
+
 # v0.1.3
  * [`a44bdfeb`](https://github.com/lucaspopp0/hass-updatemanager/commit/a44bdfeb) Merge release into main to fix promote conflicts (#51)
  * [`75cf06d6`](https://github.com/lucaspopp0/hass-updatemanager/commit/75cf06d6) Merge release into main to reconcile history
@@ -14,14 +18,13 @@
  * [`0ac4e7b9`](https://github.com/lucaspopp0/hass-updatemanager/commit/0ac4e7b9) Add lint and test steps to PR checks (#37)
  * [`e01fcd1f`](https://github.com/lucaspopp0/hass-updatemanager/commit/e01fcd1f) Update Node.js to v20.20.2 (#34)
  * [`f8b0bbc0`](https://github.com/lucaspopp0/hass-updatemanager/commit/f8b0bbc0) Update site (#33)
+
+# v0.0.6500
  * [`11d11f19`](https://github.com/lucaspopp0/hass-updatemanager/commit/11d11f19) Add release branch promotion and tag pipeline (re-apply) (#36)
 
 # v0.0.6498.0
 
 # v0.0.6498.0
-
-
-# v0.0.6500
  * [`60e1f3af`](https://github.com/lucaspopp0/hass-updatemanager/commit/60e1f3af) Add release branch promotion and tag pipeline (#35)
 
 # v0.0.6497.0
