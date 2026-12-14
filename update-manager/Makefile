@@ -52,3 +52,15 @@ generate-server-spec:
 	git status -s -- spec
 .PHONY: generate-server-spec
 
+generate-server-sdk:
+	@docker run --rm \
+		--user $$(id -u) \
+		-v $(MF_PATH)/site/src/api:/local \
+		-v $(MF_PATH)/server/spec:/spec \
+		openapitools/openapi-generator-cli:v7.28.0 generate \
+		-i /spec/openapi.yaml \
+		-g typescript \
+		-o /local/ \
+		--additional-properties="npmName=@update-manager/server,npmVersion=0.0.0,paramNaming=original,modelPropertyNaming=original"
+.PHONY: generate-server-sdk
+
