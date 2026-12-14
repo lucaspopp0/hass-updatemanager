@@ -1,0 +1,64 @@
+package updateables
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"testing"
+
+	"github.com/danielgtaylor/huma/v2/humatest"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateables/mocks"
+	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
+)
+
+type harness struct {
+	MockChecker *mocks.MockChecker
+}
+
+func newHarness(t *testing.T) *harness {
+	return &harness{MockChecker: mocks.NewMockChecker(t)}
+}
+
+func TestList(t *testing.T) {
+	t.Run("maps available updates", func(t *testing.T) {
+		h := newHarness(t)
+		h.MockChecker.EXPECT().CheckForUpdates().Return([]homeassistant.UpdateEntity{{
+			EntityID: "update.core",
+			State:    "on",
+			Attributes: homeassistant.UpdateAttributes{
+				FriendlyName:     "Core",
+				InstalledVersion: "1.0",
+				LatestVersion:    "1.1",
+			},
+		}}, nil)
+
+		_, api := humatest.New(t)
+		Register(api, h.MockChecker)
+
+		resp := api.Get("/api/updateables")
+		require.Equal(t, http.StatusOK, resp.Code)
+
+		var body ListUpdateablesResponseBody
+		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
+		assert.Equal(t, []Update{{
+			EntityID:         "update.core",
+			Name:             "Core",
+			InstalledVersion: "1.0",
+			LatestVersion:    "1.1",
+		}}, body.Updates)
+	})
+
+	t.Run("returns bad gateway when the check fails", func(t *testing.T) {
+		h := newHarness(t)
+		h.MockChecker.EXPECT().CheckForUpdates().Return(nil, errors.New("boom"))
+
+		_, api := humatest.New(t)
+		Register(api, h.MockChecker)
+
+		resp := api.Get("/api/updateables")
+		assert.Equal(t, http.StatusBadGateway, resp.Code)
+	})
+}
