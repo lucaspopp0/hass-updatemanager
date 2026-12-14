@@ -1,0 +1,91 @@
+name: check-server
+
+on:
+  workflow_call:
+    secrets:
+      BOT_APP_ID:
+        required: true
+      BOT_APP_PRIVATE_KEY:
+        required: true
+    outputs:
+      pushed-changes:
+        value: ${{ jobs.check.outputs.changes }}
+        description: true if generated changes were found
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      changes: ${{ steps.detect-changes.outputs.changes }}
+    steps:
+      -
+        name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.head_ref }}
+      -
+        name: Restore server spec cache
+        id: restore-spec-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: update-manager/server/spec
+          key: server-spec-${{ hashFiles('update-manager/server/**/*.go') }}
+      -
+        name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: update-manager/server/go.mod
+          cache-dependency-path: update-manager/server/go.sum
+      -
+        name: Tidy
+        run: make -C update-manager tidy-server
+      -
+        if: ${{ steps.restore-spec-cache.outputs.cache-hit != 'true' }}
+        name: Re-generate server openapi spec
+        run: make -C update-manager generate-server-spec
+      -
+        if: ${{ steps.restore-spec-cache.outputs.cache-hit != 'true' }}
+        name: Save server spec cache
+        uses: actions/cache/save@v4
+        with:
+          path: update-manager/server/spec
+          key: server-spec-${{ hashFiles('update-manager/server/**/*.go') }}
+      -
+        name: Detect generated changes
+        id: detect-changes
+        run: |
+          git add -A
+          git status
+
+          if [[ -n "$(git status -s)" ]]; then
+            echo "changes=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "changes=false" | tee -a "$GITHUB_OUTPUT"
+          fi
+      -
+        name: Create app token
+        id: app-token
+        # Secrets aren't available to fork PRs, so only the same-repo case commits
+        if: ${{ steps.detect-changes.outputs.changes == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+      -
+        name: Commit changes
+        if: ${{ steps.app-token.outcome == 'success' }}
+        uses: planetscale/ghcommit-action@v0.2.18
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        with:
+          commit_message: "[bot] generate"
+          repo: ${{ github.repository }}
+          branch: ${{ github.head_ref }}
