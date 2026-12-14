@@ -86,7 +86,7 @@ jobs:
       -
         name: Commit changes
         if: ${{ steps.app-token.outcome == 'success' }}
-        uses: planetscale/ghcommit-action@v0.2.18
+        uses: planetscale/ghcommit-action@v0.2.22
         env:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         with:
