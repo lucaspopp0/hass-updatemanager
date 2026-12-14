@@ -48,10 +48,10 @@ jobs:
           fi
           echo "detected=$detected" | tee -a "$GITHUB_OUTPUT"
       -
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       -
         name: Detect changes
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: path-filters
         with:
           filters: |
