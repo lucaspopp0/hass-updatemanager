@@ -1,11 +1,12 @@
 package updateconfigs
 
-import (
-	"context"
-	"log"
-)
+import "context"
 
-func get(ctx context.Context, in *EntityPath) (*UpdateConfigResponse, error) {
-	log.Printf("getUpdateConfig: entity_id=%q", in.EntityID)
-	return &UpdateConfigResponse{Body: UpdateConfig{EntityID: in.EntityID}}, nil
+func (h *handlers) get(ctx context.Context, in *EntityPath) (*UpdateConfigResponse, error) {
+	cfg, err := h.store.GetUpdateConfig(ctx, in.EntityID)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+
+	return &UpdateConfigResponse{Body: fromStore(*cfg)}, nil
 }

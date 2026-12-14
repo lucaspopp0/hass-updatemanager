@@ -1,11 +1,11 @@
 package updateconfigs
 
-import (
-	"context"
-	"log"
-)
+import "context"
 
-func del(ctx context.Context, in *EntityPath) (*struct{}, error) {
-	log.Printf("deleteUpdateConfig: entity_id=%q", in.EntityID)
+func (h *handlers) del(ctx context.Context, in *EntityPath) (*struct{}, error) {
+	if err := h.store.DeleteUpdateConfig(ctx, in.EntityID); err != nil {
+		return nil, mapErr(err)
+	}
+
 	return nil, nil
 }
