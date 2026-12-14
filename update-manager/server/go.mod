@@ -8,7 +8,7 @@ require (
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/spf13/cobra v1.10.2
-	golang.org/x/sync v0.16.0
+	golang.org/x/sync v0.25.0
 )
 
 require (
