@@ -328,7 +328,7 @@ paths:
                 $ref: '#/components/schemas/ErrorModel'
           description: Error
       summary: Update an update config
-  /api/updates:
+  /api/updateables:
     get:
       operationId: list-updateables
       responses:

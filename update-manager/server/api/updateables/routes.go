@@ -11,7 +11,7 @@ func Register(api huma.API, checker Checker) {
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,
 		OperationID: "list-updateables",
-		Path:        "/api/updates",
+		Path:        "/api/updateables",
 		Summary:     "List available updates",
 	}, list(checker))
 }

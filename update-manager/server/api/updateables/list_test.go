@@ -38,7 +38,7 @@ func TestList(t *testing.T) {
 		_, api := humatest.New(t)
 		Register(api, h.MockChecker)
 
-		resp := api.Get("/api/updates")
+		resp := api.Get("/api/updateables")
 		require.Equal(t, http.StatusOK, resp.Code)
 
 		var body ListUpdateablesResponseBody
@@ -58,7 +58,7 @@ func TestList(t *testing.T) {
 		_, api := humatest.New(t)
 		Register(api, h.MockChecker)
 
-		resp := api.Get("/api/updates")
+		resp := api.Get("/api/updateables")
 		assert.Equal(t, http.StatusBadGateway, resp.Code)
 	})
 }

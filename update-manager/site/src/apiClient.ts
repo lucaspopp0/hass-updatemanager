@@ -22,7 +22,7 @@ export function apiBaseUrl(): string {
 }
 
 export async function listUpdates(): Promise<Update[]> {
-  const res = await fetch(`${apiBaseUrl()}/api/updates`)
+  const res = await fetch(`${apiBaseUrl()}/api/updateables`)
   if (!res.ok) {
     throw new Error(`Request failed: ${res.status}`)
   }
