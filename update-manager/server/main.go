@@ -14,12 +14,20 @@ import (
 )
 
 func main() {
-	st, err := store.Open(context.Background(), util.GetEnv("DB_PATH", "/data/update-manager.db"))
-	if err != nil {
-		fmt.Println(err.Error())
-		os.Exit(1)
+	// Commands like get-openapi only describe the API and must not touch the
+	// database, so the store is left nil for them.
+	var st store.Store
+
+	if !(len(os.Args) > 1 && os.Args[1] == "get-openapi") {
+		sqlite, err := store.Open(context.Background(), util.GetEnv("DB_PATH", "/data/update-manager.db"))
+		if err != nil {
+			fmt.Println(err.Error())
+			os.Exit(1)
+		}
+		defer sqlite.Close()
+
+		st = sqlite
 	}
-	defer st.Close()
 
 	hass := homeassistant.NewAPI(homeassistant.APIConfig{
 		SupervisorToken: util.GetEnv("SUPERVISOR_TOKEN", ""),
