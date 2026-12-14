@@ -65,6 +65,12 @@ jobs:
           path: update-manager/server/spec
           key: server-spec-${{ hashFiles('update-manager/server/**/*.go') }}
       -
+        # The sdk is generated from the spec, so it follows any spec regeneration
+        name: Re-generate server sdk
+        run: |
+          mkdir -p update-manager/site/src/api
+          make -C update-manager generate-server-sdk
+      -
         name: Detect generated changes
         id: detect-changes
         run: |
