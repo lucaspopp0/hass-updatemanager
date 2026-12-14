@@ -216,7 +216,7 @@ paths:
       summary: Validate connectivity to the server
   /api/update-configs:
     get:
-      operationId: listUpdateConfigs
+      operationId: list-update-configs
       responses:
         "200":
           content:
@@ -232,7 +232,7 @@ paths:
           description: Error
       summary: List update configs
     post:
-      operationId: createUpdateConfig
+      operationId: create-update-config
       requestBody:
         content:
           application/json:
@@ -255,7 +255,7 @@ paths:
       summary: Create an update config
   /api/update-configs/{entity_id}:
     delete:
-      operationId: deleteUpdateConfig
+      operationId: delete-update-config
       parameters:
         - description: ID of the updateable entity
           in: path
@@ -275,7 +275,7 @@ paths:
           description: Error
       summary: Delete an update config
     get:
-      operationId: getUpdateConfig
+      operationId: get-update-config
       parameters:
         - description: ID of the updateable entity
           in: path
@@ -299,7 +299,7 @@ paths:
           description: Error
       summary: Get an update config
     put:
-      operationId: updateUpdateConfig
+      operationId: update-update-config
       parameters:
         - description: ID of the updateable entity
           in: path
