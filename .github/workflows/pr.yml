@@ -2,6 +2,8 @@ name: pr
 
 on:
   pull_request:
+    branches:
+      - main
     types:
       - synchronize
       - opened
@@ -26,13 +28,18 @@ jobs:
   detect-changes:
     uses: ./.github/workflows/detect-changes.yml
 
-  build-and-commit:
+  docker-build:
     needs: detect-changes
     if: ${{ needs.detect-changes.outputs.update-manager == 'true' }}
     uses: ./.github/workflows/docker-build.yml
     with:
-      rebuild-server: ${{ needs.detect-changes.outputs.bot-change != 'true' && needs.detect-changes.outputs.server == 'true' }}
       push: false
+    secrets: inherit
+
+  check-server:
+    needs: detect-changes
+    if: ${{ needs.detect-changes.outputs.server == 'true' }}
+    uses: ./.github/workflows/check-server.yml
     secrets: inherit
 
   preview-version-update:
@@ -41,12 +48,15 @@ jobs:
     uses: ./.github/workflows/version-update.yml
     with:
       dry-run: true
+      # Previews the promotion: merges the PR into release and bumps in one commit
+      merge-sha: ${{ github.event.pull_request.head.sha }}
     secrets: inherit
 
   pr-ready:
     needs:
       - detect-changes
-      - build-and-commit
+      - docker-build
+      - check-server
       - preview-version-update
     runs-on: ubuntu-latest
     if: always()
@@ -59,7 +69,7 @@ jobs:
           exit 1
       -
         name: Fail if changes generated
-        if: ${{ needs.build-and-commit.outputs.pushed-changes == 'true' }}
+        if: ${{ needs.check-server.outputs.pushed-changes == 'true' }}
         run: |
           echo "::error title=${{ github.workflow }}::changes pushed, not ready"
           exit 1
