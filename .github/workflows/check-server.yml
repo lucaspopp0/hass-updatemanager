@@ -28,19 +28,19 @@ jobs:
     steps:
       -
         name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.head_ref }}
       -
         name: Restore server spec cache
         id: restore-spec-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: update-manager/server/spec
           key: server-spec-${{ hashFiles('update-manager/server/**/*.go') }}
       -
         name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@v7
         with:
           go-version-file: update-manager/server/go.mod
           cache-dependency-path: update-manager/server/go.sum
@@ -60,7 +60,7 @@ jobs:
       -
         if: ${{ steps.restore-spec-cache.outputs.cache-hit != 'true' }}
         name: Save server spec cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: update-manager/server/spec
           key: server-spec-${{ hashFiles('update-manager/server/**/*.go') }}
@@ -87,7 +87,7 @@ jobs:
         id: app-token
         # Secrets aren't available to fork PRs, so only the same-repo case commits
         if: ${{ steps.detect-changes.outputs.changes == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}

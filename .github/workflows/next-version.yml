@@ -44,7 +44,7 @@ jobs:
       change: ${{ steps.output-tags.outputs.change }}
     steps:
       -
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           ref: ${{ inputs.merge-sha != '' && 'release' || '' }}
           fetch-depth: 0
@@ -69,7 +69,7 @@ jobs:
       -
         name: Compute next version
         id: version
-        uses: paulhatch/semantic-version@v5.4.0
+        uses: paulhatch/semantic-version@v6.0.7
         with:
           tag_prefix: v
           bump_each_commit: true
