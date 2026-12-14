@@ -1,6 +1,6 @@
 # Update delay ("how close to the cutting edge")
 
-Status: research only, nothing implemented
+Status: approach accepted, nothing implemented yet
 
 ## Problem
 
@@ -9,188 +9,54 @@ follow-up fixes, and to choose how long to wait. The add-on currently treats
 `update.*` state `on` as "install now" (`updatemanager/manager.go`), so any new
 release is eligible as soon as Home Assistant sees it.
 
-## What Home Assistant gives us
+## Constraints from Home Assistant
 
 Update entity attributes
 ([docs](https://contributors.home-assistant.io/core/entities/update/)):
 `installed_version`, `latest_version`, `title`, `release_summary` (max 255
 chars), `release_url`, `auto_update`, `in_progress`, `skipped_version`.
 
-Key facts:
-
-- **There is no release date.** Nothing tells us when `latest_version` was
-  published. We only see the version string.
-- **Only the newest version is exposed.** We never see the list of versions, so
-  we cannot ask "what was the previous release" or "was 2026.12.2 followed by
-  2026.12.3".
+- **There is no release date.** We only see the version string.
+- **Only the newest version is exposed.** We never see a list of versions.
+- **Installing an older version is generally not possible.** `update.install`
+  has an optional `version` for entities that support a specific version, but
+  I believe the Supervisor-backed entities (Core, OS, Supervisor, add-ons) do
+  not (from memory of the developer docs, not verified for each entity).
+  `InstallUpdates` in `homeassistant/updateable.go` sends only `entity_id`.
 - Skipping is owned by HA (`skipped_version`); an add-on cannot set it.
-- `release_url` often points at a GitHub release, which does carry a date, but
-  the URL format varies per integration.
-- The add-on's HA state is also affected by Supervisor channels
-  (stable/beta/dev), which are a Supervisor-wide setting, not per entity.
+- Supervisor channels (stable/beta/dev) are a Supervisor-wide setting, not per
+  entity.
 
-Consequence: any delay mechanism must either (a) record when *we* first saw a
-version, or (b) fetch a release date from an external source.
+Consequence: any delay mechanism must record when *we* first saw a version, or
+fetch a date from an external source, and can only ever hold back the latest
+version, not install an older one.
 
-## How comparable tools do it
+## Accepted approach
 
-| Tool | Mechanism | Notes |
-|------|-----------|-------|
-| [Renovate `minimumReleaseAge`](https://docs.renovatebot.com/key-concepts/minimum-release-age/) | Wait N time after each version's publish date, per version. Held updates show as pending. | Needs a registry-supplied timestamp; if missing, the update is held by default. Security updates bypass. |
-| [Dependabot `cooldown`](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) | `default-days`, plus separate days for semver major/minor/patch, include/exclude lists. | Default 3 days even if unset. Security updates never delayed. Some ecosystems only support `default-days`. |
-| pnpm `minimumReleaseAge` | Refuse versions published in the last N minutes. | Default 1 day per a [few](https://github.com/HugoRCD/renovate-config/pull/26) repos' notes. Registry-side date. I could not confirm an npm equivalent. |
-| [Watchtower](https://containrrr.dev/watchtower/arguments/) | Monitor-only mode and per-container label overrides, but no age or cooldown option that I found. | Closer to "notify instead of install". |
+A **first-seen soak with a quiet period**. An update is eligible only when its
+`latest_version` was first seen at least `min_age` ago. Because the clock is
+keyed on the current `latest_version`, a new release arriving during the wait
+starts a fresh clock, so quickly superseded releases are never installed.
 
-Takeaways: the established pattern is **a per-version age gate with a global
-default, optional per-item override, optional per-bump-size values, and a
-security bypass**. All of them rely on an upstream timestamp, which we mostly
-lack.
+### Behavior
 
-## Options
+- Setting `min_age` with a fixed set of choices, in the same style as the check
+  intervals: `none, 6h, 1d, 3d, 7d, 14d`. A global default plus a per-entity
+  override ("use default" clears it). Proposed default `1d` (my call, mirrors
+  pnpm's default; adjust as desired).
+- Per-entity `hold` flag: never auto-install while set (notify-only style).
+- Pre-release filter, default on: ignore `latest_version` values that look like
+  pre-releases (`b`, `rc`, `dev`, `-beta`, ...), with a manual override per
+  entity. Heuristic, and mostly redundant on the Supervisor stable channel, so
+  it mainly helps custom or HACS entities.
+- On first ever run, seed existing latest versions as already aged so users
+  are not blocked on day one.
+- The table shows the gate state, e.g. "eligible in 2d 4h".
 
-### A. Minimum age since first seen (soak time)
+### Storage
 
-Record `first_seen_at` per `(entity_id, latest_version)` the first time the
-scheduler observes that version. An update is eligible when
-`now - first_seen_at >= min_age`.
-
-- Needs one table, e.g. `seen_versions(entity_id, version, first_seen_at)`,
-  written by the scheduler from `rearchitecture.md`. Faster check intervals
-  give a tighter `first_seen_at`; the error is at most one check interval.
-- Caveats: the clock starts when we first notice, not when it was published, so
-  a release that is already 5 days old on first install looks brand new. The
-  add-on being off or the entity vanishing delays or loses history. Mitigation:
-  on first ever run, seed existing latest versions with a backdated timestamp
-  (treat as "old enough") so users are not blocked on day one.
-- Effort: low. Reliability: medium (conservative error only: it can delay,
-  never install early). User complexity: low, one number.
-
-### B. Real publish date from an external source
-
-Resolve a date from `release_url` (GitHub releases API `published_at`) or
-per-integration knowledge (Docker Hub tag push time for add-ons).
-
-- More accurate, matches Renovate semantics.
-- `release_url` is optional and unstructured; GitHub unauthenticated rate
-  limits apply; core, OS, Supervisor and HACS entities each need handling;
-  adds outbound network dependency and failure modes.
-- Effort: high and ongoing. Reliability: high where it works, patchy overall.
-- Best used as an **optional refinement** of option A: use the real date when
-  resolvable, otherwise fall back to `first_seen_at`.
-
-### C. Skip releases that were quickly superseded
-
-If a new `latest_version` appears while an older one is still inside its soak
-window, the older one is dropped and the clock restarts for the new one. This
-falls out of option A for free, since the age is keyed on the current
-`latest_version`.
-
-An optional, stricter variant is to **require stability**: eligible only when
-`latest_version` has not changed for N time (a "quiet period"). That directly
-expresses "wait to see if there are follow-up fixes", and is arguably the right
-primary semantic for this feature: the clock resets whenever a newer version
-appears, so a fast-follow patch release pushes the install back.
-
-- Effort: trivial on top of A (a `latest_changed_at` per entity rather than per
-  version). Reliability: same as A. Complexity: low, but needs one-line help
-  text to explain it differs from Renovate-style age.
-
-### D. Version-based filtering (stable-only / pre-release)
-
-Parse `latest_version` and ignore pre-release tags (`b`, `rc`, `dev`,
-`-beta`, etc.).
-
-- HA Core betas arrive as `2026.12.0b3`, add-ons use arbitrary strings. Parsing
-  is a heuristic; there is no single scheme, so use "looks like pre-release"
-  regexes with a manual override.
-- Mostly redundant for users on the Supervisor stable channel, which already
-  filters, so value is mainly for custom or HACS entities.
-- Effort: low. Reliability: medium. Complexity: low (a checkbox, default on).
-
-### E. N-1 policy (stay one release behind)
-
-Install only the previous release rather than the newest.
-
-- **Not feasible** with the data available: HA exposes only the latest version,
-  and update entities can generally only install latest. We would have to
-  remember the previous version ourselves and could not install it anyway.
-- A workable approximation for semver-ish versions is a **minor-version
-  holdback**: don't take `X.Y.0`, wait until `X.Y.1` or later exists. This is
-  detectable from the version string (patch > 0, or for CalVer such as
-  `2026.12.2`, the third component), and matches how many users already behave
-  ("wait for the .1"). Effort: low, reliability: medium, because it relies on
-  versioning conventions.
-
-### F. Per-bump-size delays (Dependabot style)
-
-Different waits for major, minor, patch, by diffing installed and latest
-versions. Useful where patches are safe and majors risky.
-
-- Requires version parsing, so it inherits D's heuristics, and it needs a
-  fallback for unparseable versions (use the default wait).
-- Effort: medium. Complexity: higher (three numbers). Defer.
-
-### G. Manual approval and pinning
-
-Notify instead of installing (Watchtower monitor-only style), or let the user
-"hold" an entity indefinitely. Orthogonal to age; cheap since the manager
-already gates installs. Worth having as a per-entity `hold` flag.
-
-## Comparison
-
-| Option | Effort | Reliability | User complexity | Notes |
-|--------|--------|-------------|-----------------|-------|
-| A. First-seen soak | Low | Medium (never early) | Low | Core of the feature |
-| B. External publish date | High | Patchy | Low | Optional refinement |
-| C. Quiet period / supersede | Trivial atop A | Medium | Low | Matches the stated goal |
-| D. Pre-release filter | Low | Medium | Low | Default on |
-| E. Minor holdback ("wait for .1") | Low | Medium | Low | Opt-in |
-| F. Per-bump delays | Medium | Medium | Higher | Defer |
-| G. Hold / notify only | Low | High | Low | Escape hatch |
-
-## Recommendation
-
-Ship in phases, sharing the existing per-entity-override-with-default pattern
-from `rearchitecture.md` (and the same `settings` / per-entity table style):
-
-1. **v1: quiet-period soak (A + C).** Setting `min_age` with a fixed set of
-   choices, in the same style as the check intervals: `none, 6h, 1d, 3d, 7d,
-   14d`, a global default plus per-entity override. Semantics: an update is
-   eligible only when its `latest_version` has been the same for at least
-   `min_age` (the clock resets when a newer version appears, which covers
-   "skipped because quickly superseded"). Seed existing versions as already
-   aged on first run. Show "eligible in 2d 4h" in the table. Proposed default:
-   `1d` (my call, mirrors pnpm's default; adjust as desired).
-2. **v1 add-ons: pre-release filter (D)**, default on, and a per-entity
-   **hold** flag (G).
-3. **Later, if wanted:** minor holdback (E), then external publish dates (B)
-   for GitHub-backed entities, then per-bump delays (F).
-
-Skip N-1 as stated: it cannot be done reliably here.
-
-### Design notes for v1
-
-- Storage: `updateable_versions(entity_id, version, first_seen_at)` (see the
-  decision section below), written by the scheduler on every check. Column `min_age` (nullable) on the per-entity table, default in
-  `settings`.
-- Gate lives in `updatemanager.CheckForUpdates`, so both the maintenance-window
-  install and the `sensor.updatemanager_available_updates` count can choose
-  whether to include held updates (suggest reporting "available" and "held"
-  separately).
-- Use a monotonic-safe UTC clock source behind an interface so the scheduler
-  tests can use a fake clock, as planned.
-- No security bypass is possible today, since HA exposes no severity flag. The
-  per-entity override to `none` plus manual install in HA is the escape hatch;
-  call this out in the UI help text.
-- Interplay with check frequency: the soak resolution is bounded by the check
-  interval, so a `1d` interval with a `6h` soak behaves like roughly `1d`.
-  Validate or warn in the UI when `min_age < interval`.
-
-## Decision: first-seen only, one mode
-
-Keep it simple: track only `first_seen_at`. There is no `published_at` column
-and no `delay_mode` setting. One behavior: an update is eligible when its
-`latest_version` was first seen at least `min_age` ago.
+Track only `first_seen_at`; there is no `published_at` column and no mode
+setting.
 
 ```sql
 CREATE TABLE updateable_versions (
@@ -201,19 +67,120 @@ CREATE TABLE updateable_versions (
 );
 ```
 
-Why one mode is enough: HA exposes and (for Supervisor-backed entities)
-installs only the latest version, so "quiet period" and "strict per-version
-age" are the same rule when the clock is first-seen time. A choice would only
-matter with real publish dates, which are deferred.
+A row is kept for every version seen, not only the latest: history is cheap,
+supports a "recent versions" view, and leaves room for churn-based rules
+(for example "wait longer if several versions shipped this week") without a
+migration. `min_age` (nullable) lives on the per-entity table, with the
+default in `settings`, following `rearchitecture.md`.
 
-Why keep every version rather than only the latest: history is cheap, supports
-a "recent versions" view, and leaves room for churn-based rules (for example
-"wait longer if several versions shipped this week") without a migration.
+### Design notes
 
-Deferred, if ever wanted: a nullable `published_at` column filled best-effort
-from the GitHub release behind `release_url` (or Docker Hub tag time), with
-`first_seen_at` as fallback and a `delay_mode` setting to choose. Resolution
-sources are untested against a real HA instance.
+- The scheduler writes `updateable_versions` on every check. Resolution is
+  bounded by the check interval: a `1d` interval with a `6h` soak behaves like
+  roughly `1d`. Validate or warn in the UI when `min_age < interval`.
+- The gate lives in `updatemanager.CheckForUpdates`, so both the
+  maintenance-window install and the `sensor.updatemanager_available_updates`
+  count can choose whether to include held updates (suggest reporting
+  "available" and "held" separately).
+- Use a clock behind an interface so scheduler tests can use a fake clock, as
+  planned in `rearchitecture.md`.
+- No security bypass is possible today, since HA exposes no severity flag. The
+  per-entity override to `none` plus manual install in HA is the escape hatch;
+  call this out in the UI help text.
+- The first-seen clock starts when we notice a version, not when it was
+  published, so it can only delay, never install early.
+
+### Suggested build order
+
+1. Migration and store methods for `updateable_versions` and `min_age`.
+2. Scheduler records sightings on each check.
+3. Gate in `CheckForUpdates` with a fake-clock unit test.
+4. API: `min_age` on update configs and settings, `hold`, eligibility fields.
+5. UI: `min_age` dropdown, hold toggle, "eligible in ..." column.
+
+## Alternatives considered
+
+### How comparable tools do it
+
+| Tool | Mechanism | Notes |
+|------|-----------|-------|
+| [Renovate `minimumReleaseAge`](https://docs.renovatebot.com/key-concepts/minimum-release-age/) | Wait N time after each version's publish date, per version. Held updates show as pending. | Needs a registry-supplied timestamp; if missing, the update is held by default. Security updates bypass. |
+| [Dependabot `cooldown`](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference) | `default-days`, plus separate days for semver major/minor/patch, include/exclude lists. | Default 3 days even if unset. Security updates never delayed. Some ecosystems only support `default-days`. |
+| pnpm `minimumReleaseAge` | Refuse versions published in the last N minutes. | Default 1 day per a [few](https://github.com/HugoRCD/renovate-config/pull/26) repos' notes. Registry-side date. I could not confirm an npm equivalent. |
+| [Watchtower](https://containrrr.dev/watchtower/arguments/) | Monitor-only mode and per-container label overrides, but no age or cooldown option that I found. | Closer to "notify instead of install". |
+
+The common pattern is a per-version age gate with a global default, optional
+per-item override, optional per-bump-size values, and a security bypass. All
+of them rely on an upstream timestamp, which we mostly lack.
+
+### Comparison
+
+| Option | Effort | Reliability | User complexity | Outcome |
+|--------|--------|-------------|-----------------|---------|
+| Strict per-version age, first-seen clock | Low | Medium (never early) | Low | Same rule as the accepted approach, since only the latest version is exposed |
+| External publish date | High | Patchy | Low | Deferred |
+| Pre-release filter | Low | Medium | Low | Accepted, part of v1 |
+| Hold / notify only | Low | High | Low | Accepted, part of v1 |
+| Minor holdback ("wait for .1") | Low | Medium | Low | Deferred |
+| Per-bump-size delays | Medium | Medium | Higher | Deferred |
+| N-1 policy | n/a | Not feasible | n/a | Rejected |
+
+### Strict per-version age (Renovate style)
+
+Each version has its own clock; it is eligible once that version is `min_age`
+old. With only the latest version exposed and installable, this is the same
+rule as the accepted approach when the clock is first-seen time: a newer
+version has its own fresh clock either way. Two modes would therefore behave
+identically, so there is no mode setting. They would only differ with real
+publish dates (next section) or if older versions could be installed.
+
+### External publish date
+
+Resolve a date from `release_url` or per-integration knowledge, and store it as
+a nullable `published_at` on `updateable_versions`, with `first_seen_at` as the
+fallback. More accurate and matches Renovate semantics, but:
+
+- `release_url` is optional and unstructured, and each of core, OS, Supervisor
+  and HACS entities needs its own handling.
+- It adds an outbound network dependency and failure modes, and coverage would
+  be uneven, so the UI would need to show which clock was used.
+
+Candidate sources, all untested against a real HA instance:
+
+1. A `release_url` of the form `github.com/<owner>/<repo>/releases/tag/<tag>`,
+   via `GET /repos/<owner>/<repo>/releases/tags/<tag>` (`published_at`).
+   Unauthenticated limit is 60 requests/hour per IP, enough for one lookup per
+   new version; cache and back off on 403/429.
+2. For add-ons with a repo or changelog link, derive `<owner>/<repo>` and try
+   the tag as `v<version>` then `<version>`, accepting exact matches only.
+3. Docker Hub tag `last_updated` for add-on images hosted there; unavailable on
+   GHCR or Quay.
+4. Otherwise NULL. Core and OS release URLs point at pages with no verified way
+   to extract a date, so they would stay on first-seen unless hard-coded to
+   their GitHub releases.
+
+Deferred: if added later, it is a nullable column plus a best-effort resolver
+that runs after a new version row is inserted, never blocking the check loop.
+Adding a `delay_mode` setting would only make sense then.
+
+### Minor holdback ("wait for the .1")
+
+Don't take `X.Y.0`; wait until `X.Y.1` or later exists, detected from the
+version string (patch > 0, or the third component for CalVer such as
+`2026.12.2`). Matches how many users already behave, but relies on versioning
+conventions. Deferred.
+
+### Per-bump-size delays (Dependabot style)
+
+Different waits for major, minor and patch, by diffing installed and latest
+versions. Needs version parsing with a fallback for unparseable versions, and
+three settings instead of one. Deferred.
+
+### N-1 policy (stay one release behind)
+
+Rejected: HA exposes only the latest version, and Supervisor-backed update
+entities generally can only install the latest, so we could remember the
+previous version but could not install it.
 
 ## Open questions
 
