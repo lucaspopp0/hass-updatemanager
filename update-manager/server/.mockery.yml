@@ -1,0 +1,11 @@
+# Mocks are generated with `make generate-mocks` (see AGENTS.md).
+template: testify
+dir: "{{.InterfaceDir}}/mocks"
+pkgname: mocks
+filename: "{{.SrcPackageName}}.go"
+packages:
+  github.com/lucaspopp0/hass-update-manager/update-manager:
+    config:
+      recursive: true
+      # Every exported interface; unexported ones can't be used from the mocks package
+      include-interface-regex: "^[A-Z]"
