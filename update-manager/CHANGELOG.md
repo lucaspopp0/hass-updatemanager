@@ -1,3 +1,26 @@
+# v0.1.3
+ * [`a44bdfeb`](https://github.com/lucaspopp0/hass-updatemanager/commit/a44bdfeb) Merge release into main to fix promote conflicts (#51)
+ * [`75cf06d6`](https://github.com/lucaspopp0/hass-updatemanager/commit/75cf06d6) Merge release into main to reconcile history
+ * [`19e8437e`](https://github.com/lucaspopp0/hass-updatemanager/commit/19e8437e) feat: Move build.yaml parameters into the Dockerfile (#49)
+ * [`2fca9f6b`](https://github.com/lucaspopp0/hass-updatemanager/commit/2fca9f6b) Update github-actions (major) (#47)
+ * [`ed0d6698`](https://github.com/lucaspopp0/hass-updatemanager/commit/ed0d6698) Add update delay options research doc (#43)
+ * [`bd830fac`](https://github.com/lucaspopp0/hass-updatemanager/commit/bd830fac) Generate server SDK in CI (#46)
+ * [`459e8bc2`](https://github.com/lucaspopp0/hass-updatemanager/commit/459e8bc2) Add update configs datastore (#42)
+ * [`473db538`](https://github.com/lucaspopp0/hass-updatemanager/commit/473db538) Move ping and list-updates endpoints into packages (#45)
+ * [`15e850b8`](https://github.com/lucaspopp0/hass-updatemanager/commit/15e850b8) Add mockery and test conventions (#44)
+ * [`746e2760`](https://github.com/lucaspopp0/hass-updatemanager/commit/746e2760) Add Update Configs API skeleton (#41)
+ * [`cea29d69`](https://github.com/lucaspopp0/hass-updatemanager/commit/cea29d69) Update github-actions (#39)
+ * [`7f63cd0a`](https://github.com/lucaspopp0/hass-updatemanager/commit/7f63cd0a) Add update manager rearchitecture design doc (#38)
+ * [`0ac4e7b9`](https://github.com/lucaspopp0/hass-updatemanager/commit/0ac4e7b9) Add lint and test steps to PR checks (#37)
+ * [`e01fcd1f`](https://github.com/lucaspopp0/hass-updatemanager/commit/e01fcd1f) Update Node.js to v20.20.2 (#34)
+ * [`f8b0bbc0`](https://github.com/lucaspopp0/hass-updatemanager/commit/f8b0bbc0) Update site (#33)
+ * [`11d11f19`](https://github.com/lucaspopp0/hass-updatemanager/commit/11d11f19) Add release branch promotion and tag pipeline (re-apply) (#36)
+
+# v0.0.6498.0
+
+# v0.0.6498.0
+
+
 # v0.0.6500
  * [`60e1f3af`](https://github.com/lucaspopp0/hass-updatemanager/commit/60e1f3af) Add release branch promotion and tag pipeline (#35)
 
@@ -16,7 +39,6 @@
 # v0.0.6494.0
 
 # v0.0.6494.0
-
 
 # v0.0.6493.0
 

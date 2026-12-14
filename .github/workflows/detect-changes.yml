@@ -48,10 +48,10 @@ jobs:
           fi
           echo "detected=$detected" | tee -a "$GITHUB_OUTPUT"
       -
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       -
         name: Detect changes
-        uses: dorny/paths-filter@v3
+        uses: dorny/paths-filter@v4
         id: path-filters
         with:
           filters: |
@@ -60,6 +60,8 @@ jobs:
               - '.github/workflows/docker-build.yml'
             server:
               - 'update-manager/server/**'
+              # The generated sdk is checked (and regenerated) by check-server
+              - 'update-manager/site/src/api/**'
               - '.github/workflows/docker-build.yml'
               - '.github/workflows/check-server.yml'
             site:

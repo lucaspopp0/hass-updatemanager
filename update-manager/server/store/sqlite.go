@@ -1,0 +1,131 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"net/url"
+
+	"modernc.org/sqlite"
+	sqlite3 "modernc.org/sqlite/lib"
+)
+
+// SQLite is a Store backed by a single SQLite database file.
+type SQLite struct {
+	db *sql.DB
+}
+
+var _ Store = (*SQLite)(nil)
+
+// Open opens (creating if needed) the database at path and applies any pending
+// migrations.
+func Open(ctx context.Context, path string) (*SQLite, error) {
+	q := url.Values{}
+	q.Add("_pragma", "busy_timeout(5000)")
+	q.Add("_pragma", "journal_mode(WAL)")
+	q.Add("_pragma", "synchronous(NORMAL)")
+	q.Add("_pragma", "foreign_keys(1)")
+	// Take the write lock when a transaction starts, so concurrent writers
+	// queue on busy_timeout instead of failing on a read-to-write upgrade.
+	q.Set("_txlock", "immediate")
+
+	dsn := (&url.URL{Scheme: "file", Opaque: path, RawQuery: q.Encode()}).String()
+
+	db, err := sql.Open("sqlite", dsn)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := db.PingContext(ctx); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("open database %q: %w", path, err)
+	}
+
+	if err := migrate(ctx, db); err != nil {
+		db.Close()
+		return nil, err
+	}
+
+	return &SQLite{db: db}, nil
+}
+
+func (s *SQLite) Close() error {
+	return s.db.Close()
+}
+
+func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, refresh_cadence FROM update_configs ORDER BY entity_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	configs := []UpdateConfig{}
+
+	for rows.Next() {
+		var c UpdateConfig
+		if err := rows.Scan(&c.EntityID, &c.RefreshCadence); err != nil {
+			return nil, err
+		}
+
+		configs = append(configs, c)
+	}
+
+	return configs, rows.Err()
+}
+
+func (s *SQLite) GetUpdateConfig(ctx context.Context, entityID string) (*UpdateConfig, error) {
+	c := UpdateConfig{EntityID: entityID}
+
+	err := s.db.QueryRowContext(ctx, `SELECT refresh_cadence FROM update_configs WHERE entity_id = ?`, entityID).Scan(&c.RefreshCadence)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrUpdateConfigNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &c, nil
+}
+
+func (s *SQLite) CreateUpdateConfig(ctx context.Context, cfg UpdateConfig) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO update_configs (entity_id, refresh_cadence) VALUES (?, ?)`, cfg.EntityID, cfg.RefreshCadence)
+
+	var sqlErr *sqlite.Error
+	if errors.As(err, &sqlErr) && sqlErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
+		return ErrUpdateConfigExists
+	}
+
+	return err
+}
+
+func (s *SQLite) UpdateUpdateConfig(ctx context.Context, cfg UpdateConfig) error {
+	res, err := s.db.ExecContext(ctx, `UPDATE update_configs SET refresh_cadence = ? WHERE entity_id = ?`, cfg.RefreshCadence, cfg.EntityID)
+
+	return requireAffected(res, err)
+}
+
+func (s *SQLite) DeleteUpdateConfig(ctx context.Context, entityID string) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM update_configs WHERE entity_id = ?`, entityID)
+
+	return requireAffected(res, err)
+}
+
+func requireAffected(res sql.Result, err error) error {
+	if err != nil {
+		return err
+	}
+
+	n, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if n == 0 {
+		return ErrUpdateConfigNotFound
+	}
+
+	return nil
+}
