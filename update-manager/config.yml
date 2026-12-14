@@ -1,9 +1,9 @@
-version: "0.0.6498.0"
+version: "0.0.6500"
 name: "Update Manager"
 description: "Configurable update automations"
 slug: "update-manager"
 url: "https://github.com/lucaspopp0/hass-update-manager/blob/main/update-manager"
-image: ghcr.io/lucaspopp0/{arch}-update-manager
+# image: ghcr.io/lucaspopp0/hass-update-manager
 arch:
   - aarch64
   - amd64
