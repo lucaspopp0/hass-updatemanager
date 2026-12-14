@@ -1,5 +1,5 @@
-ARG BUILD_FROM
-ARG GO_BASE
+# Supplied by the Supervisor and by CI
+ARG BUILD_ARCH
 
 FROM golang:1.27.5 AS go
 
@@ -15,7 +15,7 @@ RUN npm ci
 COPY site/ ./
 RUN npm run build
 
-FROM $BUILD_FROM AS homeassistant
+FROM ghcr.io/home-assistant/${BUILD_ARCH}-base:3.21 AS homeassistant
 
 COPY --from=go /usr/local/go /usr/local/go
 ENV PATH "/usr/local/go/bin:$PATH"
