@@ -170,9 +170,8 @@ Skip N-1 as stated: it cannot be done reliably here.
 
 ### Design notes for v1
 
-- Storage: `updateable_versions(entity_id, latest_version, first_seen_at)` or
-  simpler `latest_seen(entity_id, version, since)`, updated by the scheduler on
-  every check. Column `min_age` (nullable) on the per-entity table, default in
+- Storage: `updateable_versions(entity_id, version, first_seen_at)` (see the
+  decision section below), written by the scheduler on every check. Column `min_age` (nullable) on the per-entity table, default in
   `settings`.
 - Gate lives in `updatemanager.CheckForUpdates`, so both the maintenance-window
   install and the `sensor.updatemanager_available_updates` count can choose
@@ -187,67 +186,37 @@ Skip N-1 as stated: it cannot be done reliably here.
   interval, so a `1d` interval with a `6h` soak behaves like roughly `1d`.
   Validate or warn in the UI when `min_age < interval`.
 
-## Choosing between the two, and the version store
+## Decision: first-seen only, one mode
 
-Decision: store every sighting (not just the latest) and let the mode be a
-setting, global with per-entity override. Schema sketch:
+Keep it simple: track only `first_seen_at`. There is no `published_at` column
+and no `delay_mode` setting. One behavior: an update is eligible when its
+`latest_version` was first seen at least `min_age` ago.
 
 ```sql
 CREATE TABLE updateable_versions (
     entity_id     TEXT NOT NULL,
     version       TEXT NOT NULL,
     first_seen_at TEXT NOT NULL,   -- UTC RFC 3339
-    published_at  TEXT,            -- optional, from option B when resolvable
     PRIMARY KEY (entity_id, version)
 );
 ```
 
-Modes (`delay_mode`): `quiet_period` (latest version unchanged for `min_age`)
-and `version_age` (the latest version is at least `min_age` old).
+Why one mode is enough: HA exposes and (for Supervisor-backed entities)
+installs only the latest version, so "quiet period" and "strict per-version
+age" are the same rule when the clock is first-seen time. A choice would only
+matter with real publish dates, which are deferred.
 
-Caveat found while specifying this: because HA exposes and installs only the
-latest version, the two modes give **identical results** when the clock is
-first-seen time. Both reduce to "latest_version first seen at least `min_age`
-ago". The earlier claim that they differ when a newer version lands inside the
-window was wrong: the newer version has its own fresh clock in either mode.
-They diverge only if (a) `version_age` uses a real publish date (option B), so
-a version published long ago but first seen today can pass immediately, or (b)
-we could install a specific older version, which HA does not offer. So a
-user-facing choice is only meaningful as "first seen" vs "publish date", with
-publish date falling back to first seen. The history table is still worth
-keeping: it enables the publish-date mode, a "recent versions" view in the UI,
-and churn-based rules such as "wait longer if N versions shipped in 7 days".
+Why keep every version rather than only the latest: history is cheap, supports
+a "recent versions" view, and leaves room for churn-based rules (for example
+"wait longer if several versions shipped this week") without a migration.
 
-## Populating `published_at`
-
-Always nullable; `first_seen_at` is the fallback. Resolution runs as a
-separate, best-effort step after a new `updateable_versions` row is inserted,
-never blocking the check loop:
-
-1. **GitHub release URL.** If `release_url` matches
-   `github.com/<owner>/<repo>/releases/tag/<tag>`, call
-   `GET /repos/<owner>/<repo>/releases/tags/<tag>` and store `published_at`.
-   Unauthenticated limit is 60 requests/hour per IP, plenty for one lookup per
-   new version; cache results and back off on 403/429. An optional user-supplied
-   token raises the limit.
-2. **Repo from the entity.** For add-ons whose `release_url` is a changelog or
-   repo link, derive `<owner>/<repo>` and try the tag as `v<version>` then
-   `<version>`. Heuristic, so accept only exact tag matches.
-3. **Docker Hub tag time** for add-on images hosted there (`last_updated` on
-   the tag), as Renovate does. Not available on GHCR or Quay.
-4. **Otherwise leave NULL.** Home Assistant Core and OS release URLs point at
-   blog or release-notes pages whose dates I have not verified a reliable way to
-   extract, so they likely stay on first-seen unless special-cased (Core and OS
-   both publish GitHub releases, which would be a hard-coded mapping).
-
-Per-entity coverage will be uneven, so the UI should show which clock was used
-("published 3d ago" vs "first seen 3d ago"). Treat the sources above as
-untested until prototyped against a real HA instance.
+Deferred, if ever wanted: a nullable `published_at` column filled best-effort
+from the GitHub release behind `release_url` (or Docker Hub tag time), with
+`first_seen_at` as fallback and a `delay_mode` setting to choose. Resolution
+sources are untested against a real HA instance.
 
 ## Open questions
 
-- Quiet period vs strict per-version age: see "Choosing between the two"
-  below. Short version: they only diverge if we can install an older version.
 - Default soak (`1d` proposed) and the fixed choice set.
 - Do held updates count in the `available_updates` sensor?
 - Is a pre-release filter wanted in v1, given Supervisor channels already
