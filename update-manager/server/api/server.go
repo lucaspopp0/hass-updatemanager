@@ -12,6 +12,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/spf13/cobra"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/store"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/util"
 )
@@ -27,6 +28,7 @@ type server struct {
 	humacli.CLI
 	router  *chi.Mux
 	manager updatemanager.Manager
+	store   store.Store
 
 	// onRun is started in the background when the server starts
 	onRun func()
@@ -35,8 +37,8 @@ type server struct {
 // NewServer builds the CLI. The default command starts the HTTP server; the
 // get-openapi command prints the OpenAPI document without starting anything.
 // run, if set, is started in a goroutine alongside the HTTP server.
-func NewServer(manager updatemanager.Manager, run func()) humacli.CLI {
-	s := &server{manager: manager, onRun: run}
+func NewServer(manager updatemanager.Manager, st store.Store, run func()) humacli.CLI {
+	s := &server{manager: manager, store: st, onRun: run}
 
 	var api huma.API
 
