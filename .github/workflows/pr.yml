@@ -42,22 +42,11 @@ jobs:
     uses: ./.github/workflows/check-server.yml
     secrets: inherit
 
-  preview-version-update:
-    needs: detect-changes
-    if: ${{ needs.detect-changes.outputs.version-update == 'true' }}
-    uses: ./.github/workflows/version-update.yml
-    with:
-      dry-run: true
-      # Previews the promotion: merges the PR into release and bumps in one commit
-      merge-sha: ${{ github.event.pull_request.head.sha }}
-    secrets: inherit
-
   pr-ready:
     needs:
       - detect-changes
       - docker-build
       - check-server
-      - preview-version-update
     runs-on: ubuntu-latest
     if: always()
     steps:
