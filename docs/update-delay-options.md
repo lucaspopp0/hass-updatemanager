@@ -170,7 +170,7 @@ Skip N-1 as stated: it cannot be done reliably here.
 
 ### Design notes for v1
 
-- Storage: `version_sightings(entity_id, latest_version, first_seen_at)` or
+- Storage: `updateable_versions(entity_id, latest_version, first_seen_at)` or
   simpler `latest_seen(entity_id, version, since)`, updated by the scheduler on
   every check. Column `min_age` (nullable) on the per-entity table, default in
   `settings`.
@@ -193,7 +193,7 @@ Decision: store every sighting (not just the latest) and let the mode be a
 setting, global with per-entity override. Schema sketch:
 
 ```sql
-CREATE TABLE version_sightings (
+CREATE TABLE updateable_versions (
     entity_id     TEXT NOT NULL,
     version       TEXT NOT NULL,
     first_seen_at TEXT NOT NULL,   -- UTC RFC 3339
@@ -217,6 +217,32 @@ user-facing choice is only meaningful as "first seen" vs "publish date", with
 publish date falling back to first seen. The history table is still worth
 keeping: it enables the publish-date mode, a "recent versions" view in the UI,
 and churn-based rules such as "wait longer if N versions shipped in 7 days".
+
+## Populating `published_at`
+
+Always nullable; `first_seen_at` is the fallback. Resolution runs as a
+separate, best-effort step after a new `updateable_versions` row is inserted,
+never blocking the check loop:
+
+1. **GitHub release URL.** If `release_url` matches
+   `github.com/<owner>/<repo>/releases/tag/<tag>`, call
+   `GET /repos/<owner>/<repo>/releases/tags/<tag>` and store `published_at`.
+   Unauthenticated limit is 60 requests/hour per IP, plenty for one lookup per
+   new version; cache results and back off on 403/429. An optional user-supplied
+   token raises the limit.
+2. **Repo from the entity.** For add-ons whose `release_url` is a changelog or
+   repo link, derive `<owner>/<repo>` and try the tag as `v<version>` then
+   `<version>`. Heuristic, so accept only exact tag matches.
+3. **Docker Hub tag time** for add-on images hosted there (`last_updated` on
+   the tag), as Renovate does. Not available on GHCR or Quay.
+4. **Otherwise leave NULL.** Home Assistant Core and OS release URLs point at
+   blog or release-notes pages whose dates I have not verified a reliable way to
+   extract, so they likely stay on first-seen unless special-cased (Core and OS
+   both publish GitHub releases, which would be a hard-coded mapping).
+
+Per-entity coverage will be uneven, so the UI should show which clock was used
+("published 3d ago" vs "first seen 3d ago"). Treat the sources above as
+untested until prototyped against a real HA instance.
 
 ## Open questions
 
