@@ -300,6 +300,14 @@ paths:
       summary: Get an update config
     put:
       operationId: updateUpdateConfig
+      parameters:
+        - description: ID of the updateable entity
+          in: path
+          name: entity_id
+          required: true
+          schema:
+            description: ID of the updateable entity
+            type: string
       requestBody:
         content:
           application/json:
