@@ -187,11 +187,41 @@ Skip N-1 as stated: it cannot be done reliably here.
   interval, so a `1d` interval with a `6h` soak behaves like roughly `1d`.
   Validate or warn in the UI when `min_age < interval`.
 
+## Choosing between the two, and the version store
+
+Decision: store every sighting (not just the latest) and let the mode be a
+setting, global with per-entity override. Schema sketch:
+
+```sql
+CREATE TABLE version_sightings (
+    entity_id     TEXT NOT NULL,
+    version       TEXT NOT NULL,
+    first_seen_at TEXT NOT NULL,   -- UTC RFC 3339
+    published_at  TEXT,            -- optional, from option B when resolvable
+    PRIMARY KEY (entity_id, version)
+);
+```
+
+Modes (`delay_mode`): `quiet_period` (latest version unchanged for `min_age`)
+and `version_age` (the latest version is at least `min_age` old).
+
+Caveat found while specifying this: because HA exposes and installs only the
+latest version, the two modes give **identical results** when the clock is
+first-seen time. Both reduce to "latest_version first seen at least `min_age`
+ago". The earlier claim that they differ when a newer version lands inside the
+window was wrong: the newer version has its own fresh clock in either mode.
+They diverge only if (a) `version_age` uses a real publish date (option B), so
+a version published long ago but first seen today can pass immediately, or (b)
+we could install a specific older version, which HA does not offer. So a
+user-facing choice is only meaningful as "first seen" vs "publish date", with
+publish date falling back to first seen. The history table is still worth
+keeping: it enables the publish-date mode, a "recent versions" view in the UI,
+and churn-based rules such as "wait longer if N versions shipped in 7 days".
+
 ## Open questions
 
-- Is the quiet-period reading (reset on every new version) what you want, or a
-  strict per-version age as Renovate does? They differ only when a newer
-  version lands inside the window.
+- Quiet period vs strict per-version age: see "Choosing between the two"
+  below. Short version: they only diverge if we can install an older version.
 - Default soak (`1d` proposed) and the fixed choice set.
 - Do held updates count in the `available_updates` sensor?
 - Is a pre-release filter wanted in v1, given Supervisor channels already
