@@ -7,6 +7,18 @@ on:
       dry-run:
         type: boolean
         default: false
+      version:
+        description: "Patch tag to release (e.g. v1.2.3). Computed when empty."
+        type: string
+        default: ''
+      previous-version:
+        description: "Latest released version, for release notes. Only used with version."
+        type: string
+        default: ''
+      merge-sha:
+        description: "Commit to merge into release. The bump is then committed as part of that merge, so the release is a single commit."
+        type: string
+        default: ''
     secrets:
       BOT_APP_ID:
         required: true
@@ -21,8 +33,6 @@ on:
         value: ${{ jobs.bump-version.outputs.next-minor-tag }}
       next-patch-tag:
         value: ${{ jobs.bump-version.outputs.next-patch-tag }}
-      next-incrm-tag:
-        value: ${{ jobs.bump-version.outputs.next-incrm-tag }}
       change:
         value: ${{ jobs.bump-version.outputs.change }}
       update-sha:
@@ -40,14 +50,21 @@ env:
 
 jobs:
 
+  next-version:
+    if: ${{ inputs.version == '' }}
+    uses: ./.github/workflows/next-version.yml
+    with:
+      merge-sha: ${{ inputs.merge-sha }}
+
   bump-version:
+    needs: next-version
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-latest
     outputs:
       current-version: ${{ steps.config-version.outputs.version }}
       next-major-tag: ${{ steps.output-tags.outputs.MAJOR }}
       next-minor-tag: ${{ steps.output-tags.outputs.MINOR }}
       next-patch-tag: ${{ steps.output-tags.outputs.PATCH }}
-      next-incrm-tag: ${{ steps.output-tags.outputs.INCR }}
       change: ${{ steps.output-tags.outputs.change }}
       update-sha: ${{ steps.commit.outputs.commit-hash }}
     steps:
@@ -58,13 +75,17 @@ jobs:
           app-id: ${{ secrets.BOT_APP_ID }}
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
       -
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
+          ref: ${{ inputs.merge-sha != '' && 'release' || '' }}
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
       -
+        # Merging has no trigger commit to describe; the commits being merged
+        # are listed in the changelog instead.
         name: Store commit message
         id: commit-message
+        if: ${{ inputs.merge-sha == '' }}
         run: |
           {
             echo "hash=$(git show ${{ github.sha }} --no-patch --format='%h')"
@@ -79,44 +100,30 @@ jobs:
           CONFIG_VERSION=$(yq '.version' ./update-manager/config.yml)
           echo "version=$CONFIG_VERSION" | tee -a "$GITHUB_OUTPUT"
       -
-        name: Determine version format
-        id: version-format
-        env:
-          PR_NUMBER: ${{ github.event.number }}
-        run: |
-          VERSION_FORMAT='${major}.${minor}.${patch}.${increment}'
-          
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            VERSION_FORMAT='${major}.${minor}.${patch}-pr'"${PR_NUMBER}"'-${increment}'
-          fi
-
-          echo "version_format=$VERSION_FORMAT" | tee -a "$GITHUB_OUTPUT"
-      -
-        name: Compute next version
-        id: version
-        uses: paulhatch/semantic-version@v5.4.0
-        with:
-          tag_prefix: v
-          enable_prerelease_mode: true
-      -
         name: Construct version tags
         id: output-tags
+        env:
+          GIVEN_VERSION: ${{ inputs.version }}
+          COMPUTED_VERSION: ${{ needs.next-version.outputs.next-patch-tag }}
         run: |
-          LATEST_MAJOR="${{ steps.version.outputs.major }}"
-          LATEST_MINOR="${LATEST_MAJOR}.${{ steps.version.outputs.minor }}"
-          LATEST_PATCH="${LATEST_MINOR}.${{ steps.version.outputs.patch }}"
-          LATEST_INCRM="${LATEST_PATCH}.${{ steps.version.outputs.increment }}"
+          LATEST_PATCH="${GIVEN_VERSION:-$COMPUTED_VERSION}"
+          if [[ ! "$LATEST_PATCH" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error ::Invalid version tag '${LATEST_PATCH}'"
+            exit 1
+          fi
 
-          echo "::notice::Detected version: ${LATEST_INCRM}"
+          LATEST_MAJOR="v${BASH_REMATCH[1]}"
+          LATEST_MINOR="${LATEST_MAJOR}.${BASH_REMATCH[2]}"
+
+          echo "::notice::Releasing version: ${LATEST_PATCH}"
 
           {
-            echo "MAJOR=v$LATEST_MAJOR";
-            echo "MINOR=v$LATEST_MINOR";
-            echo "PATCH=v$LATEST_PATCH";
-            echo "INCRM=v$LATEST_INCRM";
+            echo "MAJOR=$LATEST_MAJOR";
+            echo "MINOR=$LATEST_MINOR";
+            echo "PATCH=$LATEST_PATCH";
           } | tee -a "$GITHUB_OUTPUT" "$GITHUB_ENV"
-          
-          if [[ "$LATEST_INCRM" == "${{ steps.config-version.outputs.version }}" ]]; then
+
+          if [[ "${LATEST_PATCH#v}" == "${{ steps.config-version.outputs.version }}" ]]; then
             echo "change=false" | tee -a "$GITHUB_OUTPUT"
           else
             echo "change=true" | tee -a "$GITHUB_OUTPUT"
@@ -131,14 +138,25 @@ jobs:
             user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
       -
         name: Checkout ref for commit
+        env:
+          BRANCH: ${{ inputs.merge-sha != '' && 'release' || github.head_ref || github.ref_name }}
         run: |
           # Checkout current ref
           git fetch --all
-          git checkout "${{ github.head_ref || github.ref_name }}"
+          git checkout "$BRANCH"
+      -
+        # Left uncommitted: the bump below is committed together with the merge
+        name: Merge into release
+        if: ${{ inputs.merge-sha != '' }}
+        env:
+          MERGE_SHA: ${{ inputs.merge-sha }}
+        run: |
+          git fetch origin "$MERGE_SHA"
+          git merge --no-ff --no-commit "$MERGE_SHA"
       -
         name: Update config.yml
         env:
-          VERSION_TAG: ${{ steps.output-tags.outputs.INCRM }}
+          VERSION_TAG: ${{ steps.output-tags.outputs.PATCH }}
         run: |
           WITHOUT_PREFIX="${VERSION_TAG#v}" \
             yq -i \
@@ -147,7 +165,7 @@ jobs:
       -
         name: Update CHANGELOG.md
         env:
-          VERSION_TAG: ${{ steps.output-tags.outputs.INCRM }}
+          VERSION_TAG: ${{ steps.output-tags.outputs.PATCH }}
           COMMIT_MESSAGE: '[`${{ steps.commit-message.outputs.hash }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ steps.commit-message.outputs.hash }}) ${{ steps.commit-message.outputs.message }}'
         run: |
           ./update-manager/scripts/changelog.sh \
@@ -157,8 +175,23 @@ jobs:
         id: commit
         run: |
           git add .
-          git commit -m "[bot] ${INCRM}"
-          
+
+          if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
+            # The subject stays "[bot] vX" so the changelog can find the release
+            SUBJECTS=$(git log --no-merges --format='%s' HEAD..MERGE_HEAD | head -n 50)
+            COUNT=$(printf '%s\n' "$SUBJECTS" | wc -l)
+            {
+              echo "[bot] ${PATCH}"
+              echo
+              echo "Promote ${COUNT} commits from main"
+              echo
+              printf '%s\n' "$SUBJECTS" | sed 's/^/* /'
+            } > "$RUNNER_TEMP/commit-message"
+            git commit -F "$RUNNER_TEMP/commit-message"
+          else
+            git commit -m "[bot] ${PATCH}"
+          fi
+
           # Output commit hash
           COMMIT_HASH=$(git show --no-patch --format="%h")
           echo "commit-hash=$COMMIT_HASH" | tee -a "$GITHUB_OUTPUT"
@@ -167,18 +200,22 @@ jobs:
           if [[ "${DRY_RUN}" == "true" ]]; then
             echo "Skipping pushing changes, due to dry run"
           else
-            git push --force
+            git push
           fi
 
       -
+        # Tags point at the promoted main commit, not the bump commit on release
         name: "Update tags (DRY_RUN=${{ env.DRY_RUN }})"
+        env:
+          MERGE_SHA: ${{ inputs.merge-sha }}
         run: |
-          git tag "$INCRM"
+          TAG_TARGET="${MERGE_SHA:-HEAD}"
+          git tag "$PATCH" "$TAG_TARGET"
 
-          tags=("$INCRM" "$MAJOR" "$MINOR" "$PATCH")
+          tags=("$MAJOR" "$MINOR" "$PATCH")
 
           for tag in "${tags[@]}"; do
-            echo "::group::Pointing tag ${tag} to ${{ steps.commit.outputs.commit-hash }}"
+            echo "::group::Pointing tag ${tag} to $(git rev-parse --short "$TAG_TARGET")"
             
             # Delete the remote tag
             if [[ "${DRY_RUN}" == "true" ]]; then
@@ -205,7 +242,7 @@ jobs:
             if [[ "${DRY_RUN}" == "true" ]]; then
               echo "Skipping creating a new tag $tag, due to dry run"
             else
-              git tag "$tag"
+              git tag "$tag" "$TAG_TARGET"
             fi
 
             echo "::endgroup::"
@@ -221,13 +258,13 @@ jobs:
         if: ${{ github.event_name != 'pull_request' && !inputs.dry-run }}
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES_START_TAG: v${{ steps.version.outputs.previous_version }}
+          NOTES_START_TAG: v${{ inputs.previous-version || needs.next-version.outputs.previous-version }}
         run: |
           if [[ $(gh release view "${PATCH}" > /dev/null) ]]; then
             gh release delete "${PATCH}" -y
           fi
 
-          gh release create ${INCRM} \
+          gh release create ${PATCH} \
             --title "${PATCH}" \
             --generate-notes \
             --notes-start-tag "${NOTES_START_TAG}"
