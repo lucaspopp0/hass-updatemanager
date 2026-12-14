@@ -100,6 +100,61 @@ func (_c *MockManager_CheckForUpdates_Call) RunAndReturn(run func() ([]homeassis
 	return _c
 }
 
+// ListUpdates provides a mock function for the type MockManager
+func (_mock *MockManager) ListUpdates() ([]homeassistant.UpdateEntity, error) {
+	ret := _mock.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListUpdates")
+	}
+
+	var r0 []homeassistant.UpdateEntity
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() ([]homeassistant.UpdateEntity, error)); ok {
+		return returnFunc()
+	}
+	if returnFunc, ok := ret.Get(0).(func() []homeassistant.UpdateEntity); ok {
+		r0 = returnFunc()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]homeassistant.UpdateEntity)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockManager_ListUpdates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListUpdates'
+type MockManager_ListUpdates_Call struct {
+	*mock.Call
+}
+
+// ListUpdates is a helper method to define mock.On call
+func (_e *MockManager_Expecter) ListUpdates() *MockManager_ListUpdates_Call {
+	return &MockManager_ListUpdates_Call{Call: _e.mock.On("ListUpdates")}
+}
+
+func (_c *MockManager_ListUpdates_Call) Run(run func()) *MockManager_ListUpdates_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run()
+	})
+	return _c
+}
+
+func (_c *MockManager_ListUpdates_Call) Return(updateEntitys []homeassistant.UpdateEntity, err error) *MockManager_ListUpdates_Call {
+	_c.Call.Return(updateEntitys, err)
+	return _c
+}
+
+func (_c *MockManager_ListUpdates_Call) RunAndReturn(run func() ([]homeassistant.UpdateEntity, error)) *MockManager_ListUpdates_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Run provides a mock function for the type MockManager
 func (_mock *MockManager) Run() error {
 	ret := _mock.Called()

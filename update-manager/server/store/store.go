@@ -17,6 +17,9 @@ type UpdateConfig struct {
 	RefreshCadence string
 }
 
+// DefaultRefreshCadence is used when no default has been saved.
+const DefaultRefreshCadence = "1d"
+
 // Store is the persistence boundary for the server. Handlers depend on this
 // interface rather than on a concrete database.
 type Store interface {
@@ -36,6 +39,12 @@ type Store interface {
 
 	// DeleteUpdateConfig returns ErrUpdateConfigNotFound if none exists.
 	DeleteUpdateConfig(ctx context.Context, entityID string) error
+
+	// GetDefaultRefreshCadence returns the cadence used by entities without an
+	// update config, or DefaultRefreshCadence if none has been saved.
+	GetDefaultRefreshCadence(ctx context.Context) (string, error)
+
+	SetDefaultRefreshCadence(ctx context.Context, cadence string) error
 
 	Close() error
 }

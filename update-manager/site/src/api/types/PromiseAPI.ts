@@ -7,6 +7,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsResponseBody';
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { Settings } from '../models/Settings';
 import { Update } from '../models/Update';
 import { UpdateConfig } from '../models/UpdateConfig';
 import { UpdateConfigInput } from '../models/UpdateConfigInput';
@@ -65,6 +66,24 @@ export class PromiseDefaultApi {
     }
 
     /**
+     * Get settings
+     */
+    public getSettingsWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<Settings>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getSettingsWithHttpInfo(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Get settings
+     */
+    public getSettings(_options?: PromiseConfigurationOptions): Promise<Settings> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.getSettings(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
      * Get an update config
      * @param entity_id ID of the updateable entity
      */
@@ -103,7 +122,7 @@ export class PromiseDefaultApi {
     }
 
     /**
-     * List available updates
+     * List update entities
      */
     public listUpdateablesWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<ListUpdateablesResponseBody>> {
         const observableOptions = wrapOptions(_options);
@@ -112,7 +131,7 @@ export class PromiseDefaultApi {
     }
 
     /**
-     * List available updates
+     * List update entities
      */
     public listUpdateables(_options?: PromiseConfigurationOptions): Promise<ListUpdateablesResponseBody> {
         const observableOptions = wrapOptions(_options);
@@ -135,6 +154,26 @@ export class PromiseDefaultApi {
     public ping(_options?: PromiseConfigurationOptions): Promise<PingResponseBody> {
         const observableOptions = wrapOptions(_options);
         const result = this.api.ping(observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Update settings
+     * @param Settings
+     */
+    public updateSettingsWithHttpInfo(Settings: Settings, _options?: PromiseConfigurationOptions): Promise<HttpInfo<Settings>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.updateSettingsWithHttpInfo(Settings, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Update settings
+     * @param Settings
+     */
+    public updateSettings(Settings: Settings, _options?: PromiseConfigurationOptions): Promise<Settings> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.updateSettings(Settings, observableOptions);
         return result.toPromise();
     }
 

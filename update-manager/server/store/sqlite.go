@@ -129,3 +129,24 @@ func requireAffected(res sql.Result, err error) error {
 
 	return nil
 }
+
+const defaultRefreshCadenceKey = "default_refresh_cadence"
+
+func (s *SQLite) GetDefaultRefreshCadence(ctx context.Context) (string, error) {
+	var v string
+
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, defaultRefreshCadenceKey).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DefaultRefreshCadence, nil
+	}
+
+	return v, err
+}
+
+func (s *SQLite) SetDefaultRefreshCadence(ctx context.Context, cadence string) error {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		defaultRefreshCadenceKey, cadence)
+
+	return err
+}

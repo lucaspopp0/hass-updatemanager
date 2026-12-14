@@ -18,6 +18,7 @@ models/ListUpdateConfigsResponseBody.ts
 models/ListUpdateablesResponseBody.ts
 models/ObjectSerializer.ts
 models/PingResponseBody.ts
+models/Settings.ts
 models/Update.ts
 models/UpdateConfig.ts
 models/UpdateConfigInput.ts

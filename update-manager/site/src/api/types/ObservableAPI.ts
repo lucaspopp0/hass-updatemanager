@@ -8,6 +8,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsResponseBody';
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { Settings } from '../models/Settings';
 import { Update } from '../models/Update';
 import { UpdateConfig } from '../models/UpdateConfig';
 import { UpdateConfigInput } from '../models/UpdateConfigInput';
@@ -93,6 +94,36 @@ export class ObservableDefaultApi {
     }
 
     /**
+     * Get settings
+     */
+    public getSettingsWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<Settings>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.getSettings(_config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.getSettingsWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Get settings
+     */
+    public getSettings(_options?: ConfigurationOptions): Observable<Settings> {
+        return this.getSettingsWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<Settings>) => apiResponse.data));
+    }
+
+    /**
      * Get an update config
      * @param entity_id ID of the updateable entity
      */
@@ -155,7 +186,7 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * List available updates
+     * List update entities
      */
     public listUpdateablesWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<ListUpdateablesResponseBody>> {
         const _config = mergeConfiguration(this.configuration, _options);
@@ -178,7 +209,7 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * List available updates
+     * List update entities
      */
     public listUpdateables(_options?: ConfigurationOptions): Observable<ListUpdateablesResponseBody> {
         return this.listUpdateablesWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<ListUpdateablesResponseBody>) => apiResponse.data));
@@ -212,6 +243,38 @@ export class ObservableDefaultApi {
      */
     public ping(_options?: ConfigurationOptions): Observable<PingResponseBody> {
         return this.pingWithHttpInfo(_options).pipe(map((apiResponse: HttpInfo<PingResponseBody>) => apiResponse.data));
+    }
+
+    /**
+     * Update settings
+     * @param Settings
+     */
+    public updateSettingsWithHttpInfo(Settings: Settings, _options?: ConfigurationOptions): Observable<HttpInfo<Settings>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.updateSettings(Settings, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.updateSettingsWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Update settings
+     * @param Settings
+     */
+    public updateSettings(Settings: Settings, _options?: ConfigurationOptions): Observable<Settings> {
+        return this.updateSettingsWithHttpInfo(Settings, _options).pipe(map((apiResponse: HttpInfo<Settings>) => apiResponse.data));
     }
 
     /**

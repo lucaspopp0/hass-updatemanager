@@ -19,7 +19,7 @@ export class ListUpdateablesResponseBody {
     */
     'schema'?: string;
     /**
-    * Updates that are currently available
+    * All update entities
     */
     'updates': Array<Update> | null;
 
