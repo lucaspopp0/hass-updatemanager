@@ -21,7 +21,7 @@ Run tests with `make -C update-manager test-server` (`go test -race`). Related t
 
 3. **Harness pattern.** Give each entity under test a harness that embeds it and exposes
    its mocked dependencies as `Mock*` fields, built by a `newXHarness(t)` constructor so
-   every test gets fresh state (see `api/list-updates_test.go`).
+   every test gets fresh state (see `api/updateables/list_test.go`).
 
 4. **One `Test*` per function, many `t.Run` subtests.** Create the harness inside each
    subtest. For cases differing only in inputs, use a `map[string]struct{...}` table keyed

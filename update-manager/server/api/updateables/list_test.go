@@ -1,4 +1,4 @@
-package api
+package updateables
 
 import (
 	"encoding/json"
@@ -10,27 +10,22 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateables/mocks"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
-	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager/mocks"
 )
 
-type serverHarness struct {
-	*server
-	MockManager *mocks.MockManager
+type harness struct {
+	MockChecker *mocks.MockChecker
 }
 
-func newServerHarness(t *testing.T) *serverHarness {
-	mockManager := mocks.NewMockManager(t)
-	return &serverHarness{
-		server:      &server{manager: mockManager},
-		MockManager: mockManager,
-	}
+func newHarness(t *testing.T) *harness {
+	return &harness{MockChecker: mocks.NewMockChecker(t)}
 }
 
-func TestListUpdates(t *testing.T) {
+func TestList(t *testing.T) {
 	t.Run("maps available updates", func(t *testing.T) {
-		h := newServerHarness(t)
-		h.MockManager.EXPECT().CheckForUpdates().Return([]homeassistant.UpdateEntity{{
+		h := newHarness(t)
+		h.MockChecker.EXPECT().CheckForUpdates().Return([]homeassistant.UpdateEntity{{
 			EntityID: "update.core",
 			State:    "on",
 			Attributes: homeassistant.UpdateAttributes{
@@ -41,12 +36,12 @@ func TestListUpdates(t *testing.T) {
 		}}, nil)
 
 		_, api := humatest.New(t)
-		h.RegisterListUpdates(api)
+		Register(api, h.MockChecker)
 
-		resp := api.Get("/api/updates")
+		resp := api.Get("/api/updateables")
 		require.Equal(t, http.StatusOK, resp.Code)
 
-		var body ListUpdatesResponseBody
+		var body ListUpdateablesResponseBody
 		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
 		assert.Equal(t, []Update{{
 			EntityID:         "update.core",
@@ -57,13 +52,13 @@ func TestListUpdates(t *testing.T) {
 	})
 
 	t.Run("returns bad gateway when the check fails", func(t *testing.T) {
-		h := newServerHarness(t)
-		h.MockManager.EXPECT().CheckForUpdates().Return(nil, errors.New("boom"))
+		h := newHarness(t)
+		h.MockChecker.EXPECT().CheckForUpdates().Return(nil, errors.New("boom"))
 
 		_, api := humatest.New(t)
-		h.RegisterListUpdates(api)
+		Register(api, h.MockChecker)
 
-		resp := api.Get("/api/updates")
+		resp := api.Get("/api/updateables")
 		assert.Equal(t, http.StatusBadGateway, resp.Code)
 	})
 }
