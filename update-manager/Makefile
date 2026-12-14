@@ -1,6 +1,7 @@
 MF_PATH := $(dir $(realpath $(lastword $(MAKEFILE_LIST))))
 
 IMAGE_NAME := hass-update-manager
+MOCKERY_VERSION := v3.9.2
 
 tidy-server:
 	@cd $(MF_PATH)/server; \
@@ -12,6 +13,11 @@ lint-server:
 	CGO_ENABLED=0 go vet ./...; \
 	go run golang.org/x/tools/cmd/goimports@v0.38.0 -w .
 .PHONY: lint-server
+
+generate-mocks:
+	@cd $(MF_PATH)/server; \
+	go run github.com/vektra/mockery/v3@$(MOCKERY_VERSION)
+.PHONY: generate-mocks
 
 test-server:
 	@cd $(MF_PATH)/server; \
@@ -45,4 +51,16 @@ generate-server-spec:
 	\
 	git status -s -- spec
 .PHONY: generate-server-spec
+
+generate-server-sdk:
+	@docker run --rm \
+		--user $$(id -u) \
+		-v $(MF_PATH)/site/src/api:/local \
+		-v $(MF_PATH)/server/spec:/spec \
+		openapitools/openapi-generator-cli:v7.28.0 generate \
+		-i /spec/openapi.yaml \
+		-g typescript \
+		-o /local/ \
+		--additional-properties="npmName=@update-manager/server,npmVersion=0.0.0,paramNaming=original,modelPropertyNaming=original"
+.PHONY: generate-server-sdk
 

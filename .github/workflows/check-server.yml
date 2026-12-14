@@ -49,8 +49,10 @@ jobs:
         # go vet, then goimports (formatting changes are committed below)
         run: make -C update-manager lint-server
       -
-        name: Tidy
-        run: make -C update-manager tidy-server
+        name: Generate
+        run: |
+          make -C update-manager tidy-server
+          make -C update-manager generate-mocks
       -
         if: ${{ steps.restore-spec-cache.outputs.cache-hit != 'true' }}
         name: Re-generate server openapi spec
@@ -62,6 +64,12 @@ jobs:
         with:
           path: update-manager/server/spec
           key: server-spec-${{ hashFiles('update-manager/server/**/*.go') }}
+      -
+        # The sdk is generated from the spec, so it follows any spec regeneration
+        name: Re-generate server sdk
+        run: |
+          mkdir -p update-manager/site/src/api
+          make -C update-manager generate-server-sdk
       -
         name: Detect generated changes
         id: detect-changes

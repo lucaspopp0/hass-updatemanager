@@ -7,7 +7,10 @@ FROM golang:1.27.5 AS go
 FROM --platform=$BUILDPLATFORM node:20.20.2 AS site-build
 
 WORKDIR /site
+# src/api (the generated, committed API client) is an npm workspace that npm ci
+# compiles with tsc, so it has to be there before npm ci runs.
 COPY site/package.json site/package-lock.json ./
+COPY site/src/api ./src/api
 RUN npm ci
 COPY site/ ./
 RUN npm run build
