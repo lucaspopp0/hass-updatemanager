@@ -4,7 +4,7 @@ ARG GO_BASE
 FROM golang:1.27.5 AS go
 
 # Keep the Node version in sync with site/.nvmrc
-FROM --platform=$BUILDPLATFORM node:20.19.5 AS site-build
+FROM --platform=$BUILDPLATFORM node:20.20.2 AS site-build
 
 WORKDIR /site
 COPY site/package.json site/package-lock.json ./
