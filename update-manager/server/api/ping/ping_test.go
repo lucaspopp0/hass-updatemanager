@@ -1,4 +1,4 @@
-package api
+package ping
 
 import (
 	"encoding/json"
@@ -13,9 +13,7 @@ import (
 func TestPing(t *testing.T) {
 	t.Run("responds with pong", func(t *testing.T) {
 		_, api := humatest.New(t)
-
-		s := &server{}
-		s.RegisterPing(api)
+		Register(api)
 
 		resp := api.Get("/api/ping")
 		require.Equal(t, http.StatusOK, resp.Code)
