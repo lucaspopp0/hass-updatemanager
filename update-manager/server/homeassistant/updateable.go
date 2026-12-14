@@ -3,6 +3,7 @@ package homeassistant
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -74,6 +75,37 @@ func (c *apiClient) GetUpdate(entityID string) (*UpdateEntity, error) {
 	}
 
 	return update, nil
+}
+
+func (c *apiClient) RefreshUpdates() error {
+	updates, err := c.ListUpdates()
+	if err != nil {
+		return err
+	}
+
+	if len(updates) == 0 {
+		return nil
+	}
+
+	entityIDs := make([]string, len(updates))
+	for i, update := range updates {
+		entityIDs[i] = update.EntityID
+	}
+
+	resp, err := c.CallService("homeassistant/update_entity", map[string]any{
+		"entity_id": entityIDs,
+	})
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("%v error: %s", resp.StatusCode, string(body))
+	}
+
+	return nil
 }
 
 func (c *apiClient) InstallUpdates(entityIDs []string) error {
