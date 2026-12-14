@@ -3,6 +3,7 @@ export * from '../models/ErrorModel';
 export * from '../models/ListUpdateConfigsResponseBody';
 export * from '../models/ListUpdateablesResponseBody';
 export * from '../models/PingResponseBody';
+export * from '../models/Settings';
 export * from '../models/Update';
 export * from '../models/UpdateConfig';
 export * from '../models/UpdateConfigInput';
@@ -12,6 +13,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsResponseBody';
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { Settings , SettingsDefaultRefreshCadenceEnum   } from '../models/Settings';
 import { Update } from '../models/Update';
 import { UpdateConfig  , UpdateConfigRefreshCadenceEnum   } from '../models/UpdateConfig';
 import { UpdateConfigInput , UpdateConfigInputRefreshCadenceEnum   } from '../models/UpdateConfigInput';
@@ -29,6 +31,7 @@ let primitives = [
                  ];
 
 let enumsMap: Set<string> = new Set<string>([
+    "SettingsDefaultRefreshCadenceEnum",
     "UpdateConfigRefreshCadenceEnum",
     "UpdateConfigInputRefreshCadenceEnum",
 ]);
@@ -39,6 +42,7 @@ let typeMap: {[index: string]: any} = {
     "ListUpdateConfigsResponseBody": ListUpdateConfigsResponseBody,
     "ListUpdateablesResponseBody": ListUpdateablesResponseBody,
     "PingResponseBody": PingResponseBody,
+    "Settings": Settings,
     "Update": Update,
     "UpdateConfig": UpdateConfig,
     "UpdateConfigInput": UpdateConfigInput,

@@ -6,10 +6,12 @@ Method | HTTP request | Description
 ------------- | ------------- | -------------
 [**createUpdateConfig**](DefaultApi.md#createUpdateConfig) | **POST** /api/update-configs | Create an update config
 [**deleteUpdateConfig**](DefaultApi.md#deleteUpdateConfig) | **DELETE** /api/update-configs/{entity_id} | Delete an update config
+[**getSettings**](DefaultApi.md#getSettings) | **GET** /api/settings | Get settings
 [**getUpdateConfig**](DefaultApi.md#getUpdateConfig) | **GET** /api/update-configs/{entity_id} | Get an update config
 [**listUpdateConfigs**](DefaultApi.md#listUpdateConfigs) | **GET** /api/update-configs | List update configs
-[**listUpdateables**](DefaultApi.md#listUpdateables) | **GET** /api/updateables | List available updates
+[**listUpdateables**](DefaultApi.md#listUpdateables) | **GET** /api/updateables | List update entities
 [**ping**](DefaultApi.md#ping) | **GET** /api/ping | Validate connectivity to the server
+[**updateSettings**](DefaultApi.md#updateSettings) | **PUT** /api/settings | Update settings
 [**updateUpdateConfig**](DefaultApi.md#updateUpdateConfig) | **PUT** /api/update-configs/{entity_id} | Update an update config
 
 
@@ -118,6 +120,52 @@ No authorization required
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 **204** | No Content |  -  |
+**0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **getSettings**
+> Settings getSettings()
+
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request = {};
+
+const data = await apiInstance.getSettings(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+This endpoint does not need any parameter.
+
+
+### Return type
+
+**Settings**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
 **0** | Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
@@ -302,6 +350,61 @@ No authorization required
 ### HTTP request headers
 
  - **Content-Type**: Not defined
+ - **Accept**: application/json, application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**200** | OK |  -  |
+**0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
+# **updateSettings**
+> Settings updateSettings(Settings)
+
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiUpdateSettingsRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiUpdateSettingsRequest = {
+  
+  Settings: {
+    default_refresh_cadence: "1m",
+  },
+};
+
+const data = await apiInstance.updateSettings(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **Settings** | **Settings**|  |
+
+
+### Return type
+
+**Settings**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: application/json
  - **Accept**: application/json, application/problem+json
 
 

@@ -205,6 +205,66 @@ func (_c *MockStore_DeleteUpdateConfig_Call) RunAndReturn(run func(ctx context.C
 	return _c
 }
 
+// GetDefaultRefreshCadence provides a mock function for the type MockStore
+func (_mock *MockStore) GetDefaultRefreshCadence(ctx context.Context) (string, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetDefaultRefreshCadence")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (string, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) string); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_GetDefaultRefreshCadence_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetDefaultRefreshCadence'
+type MockStore_GetDefaultRefreshCadence_Call struct {
+	*mock.Call
+}
+
+// GetDefaultRefreshCadence is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockStore_Expecter) GetDefaultRefreshCadence(ctx any) *MockStore_GetDefaultRefreshCadence_Call {
+	return &MockStore_GetDefaultRefreshCadence_Call{Call: _e.mock.On("GetDefaultRefreshCadence", ctx)}
+}
+
+func (_c *MockStore_GetDefaultRefreshCadence_Call) Run(run func(ctx context.Context)) *MockStore_GetDefaultRefreshCadence_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_GetDefaultRefreshCadence_Call) Return(s string, err error) *MockStore_GetDefaultRefreshCadence_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockStore_GetDefaultRefreshCadence_Call) RunAndReturn(run func(ctx context.Context) (string, error)) *MockStore_GetDefaultRefreshCadence_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetUpdateConfig provides a mock function for the type MockStore
 func (_mock *MockStore) GetUpdateConfig(ctx context.Context, entityID string) (*store.UpdateConfig, error) {
 	ret := _mock.Called(ctx, entityID)
@@ -331,6 +391,63 @@ func (_c *MockStore_ListUpdateConfigs_Call) Return(updateConfigs []store.UpdateC
 }
 
 func (_c *MockStore_ListUpdateConfigs_Call) RunAndReturn(run func(ctx context.Context) ([]store.UpdateConfig, error)) *MockStore_ListUpdateConfigs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetDefaultRefreshCadence provides a mock function for the type MockStore
+func (_mock *MockStore) SetDefaultRefreshCadence(ctx context.Context, cadence string) error {
+	ret := _mock.Called(ctx, cadence)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetDefaultRefreshCadence")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, cadence)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SetDefaultRefreshCadence_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetDefaultRefreshCadence'
+type MockStore_SetDefaultRefreshCadence_Call struct {
+	*mock.Call
+}
+
+// SetDefaultRefreshCadence is a helper method to define mock.On call
+//   - ctx context.Context
+//   - cadence string
+func (_e *MockStore_Expecter) SetDefaultRefreshCadence(ctx any, cadence any) *MockStore_SetDefaultRefreshCadence_Call {
+	return &MockStore_SetDefaultRefreshCadence_Call{Call: _e.mock.On("SetDefaultRefreshCadence", ctx, cadence)}
+}
+
+func (_c *MockStore_SetDefaultRefreshCadence_Call) Run(run func(ctx context.Context, cadence string)) *MockStore_SetDefaultRefreshCadence_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SetDefaultRefreshCadence_Call) Return(err error) *MockStore_SetDefaultRefreshCadence_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SetDefaultRefreshCadence_Call) RunAndReturn(run func(ctx context.Context, cadence string) error) *MockStore_SetDefaultRefreshCadence_Call {
 	_c.Call.Return(run)
 	return _c
 }

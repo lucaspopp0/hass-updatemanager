@@ -7,6 +7,7 @@ import { ErrorModel } from '../models/ErrorModel';
 import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsResponseBody';
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
+import { Settings } from '../models/Settings';
 import { Update } from '../models/Update';
 import { UpdateConfig } from '../models/UpdateConfig';
 import { UpdateConfigInput } from '../models/UpdateConfigInput';
@@ -33,6 +34,9 @@ export interface DefaultApiDeleteUpdateConfigRequest {
     entity_id: string
 }
 
+export interface DefaultApiGetSettingsRequest {
+}
+
 export interface DefaultApiGetUpdateConfigRequest {
     /**
      * ID of the updateable entity
@@ -50,6 +54,15 @@ export interface DefaultApiListUpdateablesRequest {
 }
 
 export interface DefaultApiPingRequest {
+}
+
+export interface DefaultApiUpdateSettingsRequest {
+    /**
+     * 
+     * @type Settings
+     * @memberof DefaultApiupdateSettings
+     */
+    Settings: Settings
 }
 
 export interface DefaultApiUpdateUpdateConfigRequest {
@@ -108,6 +121,22 @@ export class ObjectDefaultApi {
     }
 
     /**
+     * Get settings
+     * @param param the request object
+     */
+    public getSettingsWithHttpInfo(param: DefaultApiGetSettingsRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<Settings>> {
+        return this.api.getSettingsWithHttpInfo( options).toPromise();
+    }
+
+    /**
+     * Get settings
+     * @param param the request object
+     */
+    public getSettings(param: DefaultApiGetSettingsRequest = {}, options?: ConfigurationOptions): Promise<Settings> {
+        return this.api.getSettings( options).toPromise();
+    }
+
+    /**
      * Get an update config
      * @param param the request object
      */
@@ -140,7 +169,7 @@ export class ObjectDefaultApi {
     }
 
     /**
-     * List available updates
+     * List update entities
      * @param param the request object
      */
     public listUpdateablesWithHttpInfo(param: DefaultApiListUpdateablesRequest = {}, options?: ConfigurationOptions): Promise<HttpInfo<ListUpdateablesResponseBody>> {
@@ -148,7 +177,7 @@ export class ObjectDefaultApi {
     }
 
     /**
-     * List available updates
+     * List update entities
      * @param param the request object
      */
     public listUpdateables(param: DefaultApiListUpdateablesRequest = {}, options?: ConfigurationOptions): Promise<ListUpdateablesResponseBody> {
@@ -169,6 +198,22 @@ export class ObjectDefaultApi {
      */
     public ping(param: DefaultApiPingRequest = {}, options?: ConfigurationOptions): Promise<PingResponseBody> {
         return this.api.ping( options).toPromise();
+    }
+
+    /**
+     * Update settings
+     * @param param the request object
+     */
+    public updateSettingsWithHttpInfo(param: DefaultApiUpdateSettingsRequest, options?: ConfigurationOptions): Promise<HttpInfo<Settings>> {
+        return this.api.updateSettingsWithHttpInfo(param.Settings,  options).toPromise();
+    }
+
+    /**
+     * Update settings
+     * @param param the request object
+     */
+    public updateSettings(param: DefaultApiUpdateSettingsRequest, options?: ConfigurationOptions): Promise<Settings> {
+        return this.api.updateSettings(param.Settings,  options).toPromise();
     }
 
     /**

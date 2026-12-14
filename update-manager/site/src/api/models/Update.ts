@@ -20,6 +20,7 @@ export class Update {
     'installedVersion': string;
     'latestVersion': string;
     'name': string;
+    'updateAvailable': boolean;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -48,6 +49,12 @@ export class Update {
             "name": "name",
             "baseName": "name",
             "type": "string",
+            "format": ""
+        },
+        {
+            "name": "updateAvailable",
+            "baseName": "updateAvailable",
+            "type": "boolean",
             "format": ""
         }    ];
 
