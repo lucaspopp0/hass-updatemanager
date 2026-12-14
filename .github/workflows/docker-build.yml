@@ -81,9 +81,6 @@ jobs:
         name: Docker build flags
         id: flags
         run: |
-          from=$(yq --no-colors eval ".build_from.${{ matrix.architecture }}" "update-manager/build.yaml")
-          echo "from=${from}" | tee -a "$GITHUB_OUTPUT"
-
           if [[ "${{ matrix.architecture}}" = "amd64" ]]; then
             echo "platform=linux/amd64" | tee -a "$GITHUB_OUTPUT"
           elif [[ "${{ matrix.architecture }}" = "i386" ]]; then
@@ -118,4 +115,3 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.architecture }},mode=max
           build-args: |
             BUILD_ARCH=${{ matrix.architecture }}
-            BUILD_FROM=${{ steps.flags.outputs.from }}
