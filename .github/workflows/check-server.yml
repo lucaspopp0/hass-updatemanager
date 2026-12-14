@@ -45,6 +45,10 @@ jobs:
           go-version-file: update-manager/server/go.mod
           cache-dependency-path: update-manager/server/go.sum
       -
+        name: Lint
+        # go vet, then goimports (formatting changes are committed below)
+        run: make -C update-manager lint-server
+      -
         name: Tidy
         run: make -C update-manager tidy-server
       -
@@ -89,3 +93,6 @@ jobs:
           commit_message: "[bot] generate"
           repo: ${{ github.repository }}
           branch: ${{ github.head_ref }}
+      -
+        name: Unit tests
+        run: make -C update-manager test-server
