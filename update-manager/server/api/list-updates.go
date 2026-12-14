@@ -25,7 +25,7 @@ type ListUpdatesResponseBody struct {
 func (s *server) RegisterListUpdates(api huma.API) {
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,
-		OperationID: "listUpdates",
+		OperationID: "list-updates",
 		Path:        "/api/updates",
 		Summary:     "List available updates",
 	}, s.listUpdates)
