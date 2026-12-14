@@ -1,3 +1,3 @@
-# v0.0.6477.0
- * [`c74548e7`](https://github.com/lucaspopp0/hass-updatemanager/commit/c74548e7) [bot] v0.0.6476.0
+# v0.0.6478.0
+ * [`52b3d3ad`](https://github.com/lucaspopp0/hass-updatemanager/commit/52b3d3ad) Scaffold API server and web UI (#32)
 
