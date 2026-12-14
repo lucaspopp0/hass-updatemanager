@@ -330,7 +330,7 @@ paths:
       summary: Update an update config
   /api/updates:
     get:
-      operationId: listUpdates
+      operationId: list-updates
       responses:
         "200":
           content:
