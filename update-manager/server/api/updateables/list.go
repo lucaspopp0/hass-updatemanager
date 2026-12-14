@@ -1,4 +1,4 @@
-package listupdates
+package updateables
 
 import (
 	"context"
@@ -6,8 +6,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-func list(checker Checker) func(context.Context, *struct{}) (*ListUpdatesResponse, error) {
-	return func(ctx context.Context, request *struct{}) (*ListUpdatesResponse, error) {
+func list(checker Checker) func(context.Context, *struct{}) (*ListUpdateablesResponse, error) {
+	return func(ctx context.Context, request *struct{}) (*ListUpdateablesResponse, error) {
 		found, err := checker.CheckForUpdates()
 		if err != nil {
 			return nil, huma.Error502BadGateway("failed to check for updates", err)
@@ -23,6 +23,6 @@ func list(checker Checker) func(context.Context, *struct{}) (*ListUpdatesRespons
 			})
 		}
 
-		return &ListUpdatesResponse{Body: ListUpdatesResponseBody{Updates: updates}}, nil
+		return &ListUpdateablesResponse{Body: ListUpdateablesResponseBody{Updates: updates}}, nil
 	}
 }

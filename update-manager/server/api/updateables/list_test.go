@@ -1,4 +1,4 @@
-package listupdates
+package updateables
 
 import (
 	"encoding/json"
@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lucaspopp0/hass-update-manager/update-manager/api/listupdates/mocks"
+	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateables/mocks"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 )
 
@@ -41,7 +41,7 @@ func TestList(t *testing.T) {
 		resp := api.Get("/api/updates")
 		require.Equal(t, http.StatusOK, resp.Code)
 
-		var body ListUpdatesResponseBody
+		var body ListUpdateablesResponseBody
 		require.NoError(t, json.Unmarshal(resp.Body.Bytes(), &body))
 		assert.Equal(t, []Update{{
 			EntityID:         "update.core",

@@ -1,4 +1,4 @@
-package listupdates
+package updateables
 
 import "github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 
@@ -15,12 +15,12 @@ type Update struct {
 	LatestVersion    string `json:"latestVersion"`
 }
 
-// ListUpdatesResponse is the response of the list-updates endpoint.
-type ListUpdatesResponse struct {
-	Body ListUpdatesResponseBody
+// ListUpdateablesResponse is the response of the list-updateables endpoint.
+type ListUpdateablesResponse struct {
+	Body ListUpdateablesResponseBody
 }
 
-// ListUpdatesResponseBody is the body of the list-updates response.
-type ListUpdatesResponseBody struct {
+// ListUpdateablesResponseBody is the body of the list-updateables response.
+type ListUpdateablesResponseBody struct {
 	Updates []Update `json:"updates" doc:"Updates that are currently available"`
 }

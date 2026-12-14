@@ -1,4 +1,4 @@
-package listupdates
+package updateables
 
 import (
 	"net/http"
@@ -6,11 +6,11 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 )
 
-// Register adds the list-updates endpoint to the API.
+// Register adds the list-updateables endpoint to the API.
 func Register(api huma.API, checker Checker) {
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,
-		OperationID: "list-updates",
+		OperationID: "list-updateables",
 		Path:        "/api/updates",
 		Summary:     "List available updates",
 	}, list(checker))
