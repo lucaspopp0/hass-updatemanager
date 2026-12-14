@@ -1,9 +1,6 @@
 package updateconfigs
 
-import (
-	"context"
-	"log"
-)
+import "context"
 
 type UpdateConfigInput struct {
 	RefreshCadence RefreshCadence `json:"refresh_cadence"`
@@ -14,7 +11,12 @@ type updateInput struct {
 	Body UpdateConfigInput
 }
 
-func update(ctx context.Context, in *updateInput) (*UpdateConfigResponse, error) {
-	log.Printf("updateUpdateConfig: entity_id=%q refresh_cadence=%q", in.EntityID, in.Body.RefreshCadence)
-	return &UpdateConfigResponse{Body: UpdateConfig{EntityID: in.EntityID, RefreshCadence: in.Body.RefreshCadence}}, nil
+func (h *handlers) update(ctx context.Context, in *updateInput) (*UpdateConfigResponse, error) {
+	cfg := UpdateConfig{EntityID: in.EntityID, RefreshCadence: in.Body.RefreshCadence}
+
+	if err := h.store.UpdateUpdateConfig(ctx, toStore(cfg)); err != nil {
+		return nil, mapErr(err)
+	}
+
+	return &UpdateConfigResponse{Body: cfg}, nil
 }

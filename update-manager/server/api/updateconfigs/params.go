@@ -1,6 +1,12 @@
 package updateconfigs
 
-import "github.com/danielgtaylor/huma/v2"
+import (
+	"errors"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/lucaspopp0/hass-update-manager/update-manager/store"
+)
 
 // RefreshCadence is how often to check an entity for updates.
 type RefreshCadence string
@@ -31,4 +37,21 @@ type UpdateConfigResponse struct {
 // EntityPath is the shared path parameter for single-config routes.
 type EntityPath struct {
 	EntityID string `path:"entity_id" doc:"ID of the updateable entity"`
+}
+
+func toStore(c UpdateConfig) store.UpdateConfig {
+	return store.UpdateConfig{EntityID: c.EntityID, RefreshCadence: string(c.RefreshCadence)}
+}
+
+func fromStore(c store.UpdateConfig) UpdateConfig {
+	return UpdateConfig{EntityID: c.EntityID, RefreshCadence: RefreshCadence(c.RefreshCadence)}
+}
+
+// mapErr converts store errors to HTTP errors.
+func mapErr(err error) error {
+	if errors.Is(err, store.ErrUpdateConfigNotFound) {
+		return huma.Error404NotFound("update config not found")
+	}
+
+	return err
 }
