@@ -59,6 +59,25 @@ components:
           format: uri
           type: string
       type: object
+    ListUpdateConfigsResponseBody:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/ListUpdateConfigsResponseBody.json
+          format: uri
+          readOnly: true
+          type: string
+        update_configs:
+          items:
+            $ref: '#/components/schemas/UpdateConfig'
+          type:
+            - array
+            - "null"
+      required:
+        - update_configs
+      type: object
     ListUpdatesResponseBody:
       additionalProperties: false
       properties:
@@ -115,6 +134,64 @@ components:
         - installedVersion
         - latestVersion
       type: object
+    UpdateConfig:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/UpdateConfig.json
+          format: uri
+          readOnly: true
+          type: string
+        entity_id:
+          description: ID of the updateable entity
+          examples:
+            - update.home_assistant_core_update
+          type: string
+        refresh_cadence:
+          description: How often to check for updates
+          enum:
+            - 1m
+            - 15m
+            - 30m
+            - 1h
+            - 3h
+            - 6h
+            - 1d
+            - 2d
+            - 7d
+          type: string
+      required:
+        - entity_id
+        - refresh_cadence
+      type: object
+    UpdateConfigInput:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/api/schemas/UpdateConfigInput.json
+          format: uri
+          readOnly: true
+          type: string
+        refresh_cadence:
+          description: How often to check for updates
+          enum:
+            - 1m
+            - 15m
+            - 30m
+            - 1h
+            - 3h
+            - 6h
+            - 1d
+            - 2d
+            - 7d
+          type: string
+      required:
+        - refresh_cadence
+      type: object
 info:
   title: Update Manager
   version: ""
@@ -137,6 +214,112 @@ paths:
                 $ref: '#/components/schemas/ErrorModel'
           description: Error
       summary: Validate connectivity to the server
+  /api/update-configs:
+    get:
+      operationId: listUpdateConfigs
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListUpdateConfigsResponseBody'
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: List update configs
+    post:
+      operationId: createUpdateConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConfig'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateConfig'
+          description: Created
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Create an update config
+  /api/update-configs/{entity_id}:
+    delete:
+      operationId: deleteUpdateConfig
+      parameters:
+        - description: ID of the updateable entity
+          in: path
+          name: entity_id
+          required: true
+          schema:
+            description: ID of the updateable entity
+            type: string
+      responses:
+        "204":
+          description: No Content
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Delete an update config
+    get:
+      operationId: getUpdateConfig
+      parameters:
+        - description: ID of the updateable entity
+          in: path
+          name: entity_id
+          required: true
+          schema:
+            description: ID of the updateable entity
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateConfig'
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Get an update config
+    put:
+      operationId: updateUpdateConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConfigInput'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UpdateConfig'
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Update an update config
   /api/updates:
     get:
       operationId: listUpdates
