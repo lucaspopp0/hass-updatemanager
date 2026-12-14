@@ -38,10 +38,17 @@ jobs:
       -
         name: Detect bot
         id: detect-bot
+        env:
+          ACTOR: ${{ github.actor }}
         run: |
-          echo "detected=${{ github.actor == 'lucaspopp0-bot[bot]' }}" | tee -a "$GITHUB_OUTPUT"
+          if [[ "$ACTOR" == *"[bot]"* ]]; then
+            detected=true
+          else
+            detected=false
+          fi
+          echo "detected=$detected" | tee -a "$GITHUB_OUTPUT"
       -
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       -
         name: Detect changes
         uses: dorny/paths-filter@v3
@@ -54,6 +61,7 @@ jobs:
             server:
               - 'update-manager/server/**'
               - '.github/workflows/docker-build.yml'
+              - '.github/workflows/check-server.yml'
             site:
               - 'update-manager/server/spec/**'
               - 'update-manager/site/**'
@@ -61,3 +69,4 @@ jobs:
               - '.github/workflows/**'
             version-update:
               - '.github/workflows/version-update.yml'
+              - '.github/workflows/next-version.yml'
