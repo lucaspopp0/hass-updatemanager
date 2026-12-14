@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/api"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/util"
@@ -23,8 +24,11 @@ func main() {
 		},
 	})
 
-	err := manager.Run()
-	if err != nil {
-		fmt.Println(err.Error())
-	}
+	server := api.NewServer(manager, func() {
+		if err := manager.Run(); err != nil {
+			fmt.Println(err.Error())
+		}
+	})
+
+	server.Run()
 }
