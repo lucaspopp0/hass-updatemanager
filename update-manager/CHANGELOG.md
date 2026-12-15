@@ -1,6 +1,9 @@
+# v0.1.18
+ * [`03fa5941`](https://github.com/lucaspopp0/hass-updatemanager/commit/03fa5941) Add light/dark mode that follows Home Assistant's theme (#58)
+
+
 # v0.1.17
  * [`036bc57e`](https://github.com/lucaspopp0/hass-updatemanager/commit/036bc57e) Split Docker server build into cached layers (#57)
-
 
 # v0.1.16
  * [`b1dd5154`](https://github.com/lucaspopp0/hass-updatemanager/commit/b1dd5154) Compute release versions against main (#56)
