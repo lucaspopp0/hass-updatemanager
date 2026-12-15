@@ -1,0 +1,43 @@
+/*
+ * Map Home Assistant's theme variables (copied onto <html> by static/ha-theme.js)
+ * onto the Radix Themes variables our UI uses. Radix declares its variables on
+ * `.radix-themes`, so we override there; `html .radix-themes` out-ranks Radix's
+ * own rules. Every fallback is Radix's own variable for the active scheme, so
+ * without Home Assistant the UI looks exactly like stock Radix.
+ */
+html .radix-themes {
+  --color-background: var(--primary-background-color, var(--gray-1));
+  --gray-11: var(--secondary-text-color, var(--slate-11));
+  --gray-12: var(--primary-text-color, var(--slate-12));
+  --gray-a11: var(--secondary-text-color, var(--slate-a11));
+  --gray-a6: var(--divider-color, var(--slate-a6));
+}
+
+html.light .radix-themes {
+  --color-panel-solid: var(--card-background-color, white);
+}
+
+html.dark .radix-themes {
+  --color-panel-solid: var(--card-background-color, var(--gray-2));
+}
+
+/*
+ * Accent colors. Radix derives hover/tint shades from fixed scales, which can't
+ * follow an arbitrary HA primary color, so derive them with color-mix. Only
+ * applied when HA's primary color was actually copied (see `ha-themed`).
+ * Text on the accent color comes from HA's `--text-primary-color` (white if absent).
+ */
+html.ha-themed .radix-themes {
+  --accent-9: var(--primary-color);
+  --accent-contrast: var(--text-primary-color, white);
+  --accent-10: color-mix(in srgb, var(--primary-color) 88%, black);
+  --accent-11: var(--primary-color);
+  --accent-a3: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  --accent-a4: color-mix(in srgb, var(--primary-color) 18%, transparent);
+  --accent-a8: color-mix(in srgb, var(--primary-color) 55%, transparent);
+  --accent-8: color-mix(in srgb, var(--primary-color) 70%, var(--primary-background-color, transparent));
+  --accent-a11: var(--primary-color);
+  --accent-indicator: var(--primary-color);
+  --accent-track: var(--primary-color);
+  --focus-8: var(--primary-color);
+}
