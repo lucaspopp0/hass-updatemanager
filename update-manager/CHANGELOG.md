@@ -1,6 +1,9 @@
+# v0.1.16
+ * [`b1dd5154`](https://github.com/lucaspopp0/hass-updatemanager/commit/b1dd5154) Compute release versions against main (#56)
+
+
 # v0.1.15
  * [`6c2f33ee`](https://github.com/lucaspopp0/hass-updatemanager/commit/6c2f33ee) Add update check frequency UI (#54)
-
 
 # v0.1.10
  * [`24894360`](https://github.com/lucaspopp0/hass-updatemanager/commit/24894360) Add default refresh cadence setting and list all updateables (#53)
