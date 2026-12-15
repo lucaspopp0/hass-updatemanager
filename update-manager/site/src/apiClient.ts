@@ -6,7 +6,7 @@ import {
   Update,
   UpdateConfig,
   UpdateConfigInput,
-} from "@update-manager/server"
+} from "./api"
 
 export type { Update, UpdateConfig }
 
