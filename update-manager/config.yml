@@ -1,4 +1,4 @@
-version: "0.1.18"
+version: "0.1.19"
 name: "Update Manager"
 description: "Configurable update automations"
 slug: "update-manager"
@@ -7,9 +7,6 @@ image: ghcr.io/lucaspopp0/{arch}-update-manager
 arch:
   - aarch64
   - amd64
-  # - armhf
-  - armv7
-  - i386
 startup: application
 init: false
 hassio_api: true

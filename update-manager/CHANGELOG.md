@@ -1,6 +1,9 @@
+# v0.1.19
+ * [`69b1346e`](https://github.com/lucaspopp0/hass-updatemanager/commit/69b1346e) Drop deprecated armv7 and i386 arches (#59)
+
+
 # v0.1.18
  * [`03fa5941`](https://github.com/lucaspopp0/hass-updatemanager/commit/03fa5941) Add light/dark mode that follows Home Assistant's theme (#58)
-
 
 # v0.1.17
  * [`036bc57e`](https://github.com/lucaspopp0/hass-updatemanager/commit/036bc57e) Split Docker server build into cached layers (#57)
