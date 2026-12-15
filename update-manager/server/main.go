@@ -42,7 +42,14 @@ func main() {
 		},
 	})
 
+	scheduler := updatemanager.NewScheduler(updatemanager.SchedulerConfig{
+		HomeAssistant: hass,
+		Store:         st,
+	})
+
 	server := api.NewServer(manager, st, func() {
+		go scheduler.Run(context.Background())
+
 		if err := manager.Run(); err != nil {
 			fmt.Println(err.Error())
 		}

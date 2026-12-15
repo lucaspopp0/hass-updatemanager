@@ -1,6 +1,6 @@
 # Update check scheduler
 
-Status: design proposal, nothing implemented
+Status: implemented (tick loop, due-ness, batching, backoff); not yet: sightings for the soak, "check now", API fields, handler `Notify()` wiring
 
 ## Problem
 

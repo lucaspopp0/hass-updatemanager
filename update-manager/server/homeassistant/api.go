@@ -55,6 +55,10 @@ type API interface {
 
 	InstallUpdates(entityIDs []string) error
 
+	// CheckForUpdates asks Home Assistant to re-check the entities for new
+	// versions.
+	CheckForUpdates(entityIDs []string) error
+
 	Restart() error
 
 	// Tries to identify the service automatically and execute it
