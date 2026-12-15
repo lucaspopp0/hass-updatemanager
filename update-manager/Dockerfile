@@ -25,12 +25,12 @@ FROM --platform=$BUILDPLATFORM node:20.20.2 AS site-build
 
 WORKDIR /site
 
-# Install layer: only the manifests and src/api (the generated, committed API
-# client), so it stays cached until dependencies or the client change. src/api
-# is an npm workspace that npm ci compiles with tsc, so it has to be there
-# before npm ci runs.
+# Install layer: only the manifests, so it stays cached until dependencies
+# change. The generated API client (src/api) is an npm workspace, but it has no
+# prepare script (make generate-server-sdk removes it), so npm ci doesn't compile
+# it and its sources aren't needed yet.
 COPY site/package.json site/package-lock.json ./
-COPY site/src/api ./src/api
+COPY site/src/api/package.json ./src/api/package.json
 RUN npm ci
 
 # Build layer
