@@ -163,7 +163,7 @@ export class ObjectDefaultApi {
     }
 
     /**
-     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.
      * Install an update now
      * @param param the request object
      */
@@ -172,7 +172,7 @@ export class ObjectDefaultApi {
     }
 
     /**
-     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.
      * Install an update now
      * @param param the request object
      */

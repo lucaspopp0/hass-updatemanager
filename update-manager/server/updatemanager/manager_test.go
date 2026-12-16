@@ -77,6 +77,7 @@ func newTickHarness(t *testing.T, now time.Time) *managerHarness {
 func (h *managerHarness) stubStore(configs []store.UpdateConfig, sightings []store.VersionSighting) {
 	h.MockStore.EXPECT().ListUpdateConfigs(mock.Anything).Return(configs, nil)
 	h.MockStore.EXPECT().GetDefaultMinAge(mock.Anything).Return("1d", nil)
+	h.MockStore.EXPECT().GetDefaultInstallStyle(mock.Anything).Return(store.InstallWindow, nil)
 	h.MockStore.EXPECT().ListVersionSightings(mock.Anything).Return(sightings, nil)
 	h.MockStore.EXPECT().GetMaintenanceWindow(mock.Anything).Return(testWindow, nil).Maybe()
 }
@@ -127,14 +128,14 @@ func TestManagerTick(t *testing.T) {
 		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{
 			pendingUpdate("update.ready"),
 			pendingUpdate("update.soaking"),
-			pendingUpdate("update.held"),
+			pendingUpdate("update.manual"),
 		}, nil)
 		h.stubStore(
-			[]store.UpdateConfig{{EntityID: "update.held", Hold: true}},
+			[]store.UpdateConfig{{EntityID: "update.manual", InstallStyle: store.InstallManual}},
 			[]store.VersionSighting{
 				sighted("update.ready", old),
 				sighted("update.soaking", inWindow.Add(-time.Hour)),
-				sighted("update.held", old),
+				sighted("update.manual", old),
 			},
 		)
 		h.MockHA.EXPECT().PostState(sensor("3")).Return(nil)
@@ -157,11 +158,48 @@ func TestManagerTick(t *testing.T) {
 		assert.True(t, h.tick(ctx))
 	})
 
+	t.Run("immediate updates install outside the window, windowed ones wait", func(t *testing.T) {
+		h := newTickHarness(t, inWindow.Add(5*time.Hour))
+		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{
+			pendingUpdate("update.now"),
+			pendingUpdate("update.later"),
+			pendingUpdate("update.soaking"),
+		}, nil)
+		h.stubStore(
+			[]store.UpdateConfig{
+				{EntityID: "update.now", InstallStyle: store.InstallImmediate},
+				{EntityID: "update.soaking", InstallStyle: store.InstallImmediate},
+			},
+			[]store.VersionSighting{
+				sighted("update.now", old),
+				sighted("update.later", old),
+				sighted("update.soaking", inWindow),
+			},
+		)
+		h.MockHA.EXPECT().PostState(sensor("3")).Return(nil)
+
+		var started atomic.Bool
+		h.MockHA.EXPECT().InstallUpdates([]string{"update.now"}).RunAndReturn(func([]string) error {
+			started.Store(true)
+			return nil
+		})
+		h.MockHA.EXPECT().GetUpdate("update.now").RunAndReturn(func(string) (*homeassistant.UpdateEntity, error) {
+			e := pendingUpdate("update.now")
+			e.Attributes.InProgress = started.Swap(false)
+
+			return &e, nil
+		}).Maybe()
+		h.MockHA.EXPECT().Restart().Return(nil)
+
+		assert.True(t, h.tick(ctx))
+	})
+
 	t.Run("a failed install is not retried until the retry delay", func(t *testing.T) {
 		h := newTickHarness(t, inWindow)
 		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{pendingUpdate("update.a")}, nil).Twice()
 		h.MockStore.EXPECT().ListUpdateConfigs(mock.Anything).Return(nil, nil).Twice()
 		h.MockStore.EXPECT().GetDefaultMinAge(mock.Anything).Return("1d", nil).Twice()
+		h.MockStore.EXPECT().GetDefaultInstallStyle(mock.Anything).Return(store.InstallWindow, nil).Twice()
 		h.MockStore.EXPECT().ListVersionSightings(mock.Anything).Return([]store.VersionSighting{sighted("update.a", old)}, nil).Twice()
 		h.MockStore.EXPECT().GetMaintenanceWindow(mock.Anything).Return(testWindow, nil).Maybe()
 		h.MockHA.EXPECT().PostState(sensor("1")).Return(nil).Once()
@@ -258,4 +296,35 @@ func TestInstallNow(t *testing.T) {
 
 		assert.ErrorIs(t, h.InstallNow(context.Background(), "update.a"), ErrInstallInProgress)
 	})
+}
+
+func TestListUpdateStatusesSchedule(t *testing.T) {
+	ctx := context.Background()
+	now := inWindow.Add(5 * time.Hour)
+
+	h := newTickHarness(t, now)
+	h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{
+		pendingUpdate("update.now"),
+		pendingUpdate("update.windowed"),
+		pendingUpdate("update.manual"),
+	}, nil)
+	h.stubStore(
+		[]store.UpdateConfig{
+			{EntityID: "update.now", InstallStyle: store.InstallImmediate},
+			{EntityID: "update.manual", InstallStyle: store.InstallManual},
+		},
+		[]store.VersionSighting{
+			sighted("update.now", now.Add(-48*time.Hour)),
+			sighted("update.windowed", now.Add(-48*time.Hour)),
+			sighted("update.manual", now.Add(-48*time.Hour)),
+		},
+	)
+
+	got, err := h.ListUpdateStatuses(ctx)
+	require.NoError(t, err)
+	require.Len(t, got, 3)
+
+	assert.Equal(t, now, *got[0].ScheduledAt, "immediate is scheduled for now, outside the window")
+	assert.Equal(t, NextInstallTime(now, testWindow), *got[1].ScheduledAt, "windowed waits for the window")
+	assert.Nil(t, got[2].ScheduledAt, "manual is never scheduled")
 }

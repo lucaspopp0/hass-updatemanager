@@ -39,6 +39,21 @@ func (MinAge) Schema(r huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Enum: enum, Description: "How long a version must have been available before it is installed automatically"}
 }
 
+// InstallStyle is when an eligible update is installed.
+type InstallStyle string
+
+// InstallStyles lists the allowed values, used for OpenAPI enum validation.
+var InstallStyles = []string{store.InstallManual, store.InstallWindow, store.InstallImmediate}
+
+// Schema registers the enum values in the OpenAPI spec.
+func (InstallStyle) Schema(r huma.Registry) *huma.Schema {
+	enum := make([]any, len(InstallStyles))
+	for i, c := range InstallStyles {
+		enum[i] = c
+	}
+	return &huma.Schema{Type: huma.TypeString, Enum: enum, Description: "When an eligible update is installed: manual never installs automatically, window installs in the maintenance window, immediate installs as soon as the update is eligible, even outside the maintenance window. Every automatic style waits for min_age first"}
+}
+
 // Notifier is told when configuration changes so the scheduler can react.
 type Notifier interface {
 	Notify()
@@ -49,7 +64,7 @@ type UpdateConfig struct {
 	EntityID       string         `json:"entity_id" doc:"ID of the updateable entity" example:"update.home_assistant_core_update"`
 	RefreshCadence RefreshCadence `json:"refresh_cadence,omitempty" doc:"Overrides the default; omit to use the default"`
 	MinAge         MinAge         `json:"min_age,omitempty" doc:"Overrides the default; omit to use the default"`
-	Hold           bool           `json:"hold" doc:"Never install automatically"`
+	InstallStyle   InstallStyle   `json:"install_style,omitempty" doc:"Overrides the default; omit to use the default"`
 }
 
 // UpdateConfigResponse wraps a single UpdateConfig.
@@ -63,11 +78,11 @@ type EntityPath struct {
 }
 
 func toStore(c UpdateConfig) store.UpdateConfig {
-	return store.UpdateConfig{EntityID: c.EntityID, RefreshCadence: string(c.RefreshCadence), MinAge: string(c.MinAge), Hold: c.Hold}
+	return store.UpdateConfig{EntityID: c.EntityID, RefreshCadence: string(c.RefreshCadence), MinAge: string(c.MinAge), InstallStyle: string(c.InstallStyle)}
 }
 
 func fromStore(c store.UpdateConfig) UpdateConfig {
-	return UpdateConfig{EntityID: c.EntityID, RefreshCadence: RefreshCadence(c.RefreshCadence), MinAge: MinAge(c.MinAge), Hold: c.Hold}
+	return UpdateConfig{EntityID: c.EntityID, RefreshCadence: RefreshCadence(c.RefreshCadence), MinAge: MinAge(c.MinAge), InstallStyle: InstallStyle(c.InstallStyle)}
 }
 
 // mapErr converts store errors to HTTP errors.

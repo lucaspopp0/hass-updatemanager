@@ -17,6 +17,7 @@ import (
 type Settings struct {
 	DefaultRefreshCadence updateconfigs.RefreshCadence `json:"default_refresh_cadence" doc:"Cadence for entities without an update config"`
 	DefaultMinAge         updateconfigs.MinAge         `json:"default_min_age" doc:"Soak for entities without their own"`
+	DefaultInstallStyle   updateconfigs.InstallStyle   `json:"default_install_style" doc:"Install style for entities without their own"`
 
 	MaintenanceStart           string `json:"maintenance_start" pattern:"^([01][0-9]|2[0-3]):[0-5][0-9]$" doc:"When the daily maintenance window opens (HH:MM, local time of the server)"`
 	MaintenanceDurationMinutes int    `json:"maintenance_duration_minutes" minimum:"15" maximum:"1440" doc:"How long the maintenance window stays open. The window cannot cross midnight"`
@@ -67,6 +68,11 @@ func (h *handlers) get(ctx context.Context, _ *struct{}) (*Response, error) {
 		return nil, err
 	}
 
+	style, err := h.store.GetDefaultInstallStyle(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	w, err := h.store.GetMaintenanceWindow(ctx)
 	if err != nil {
 		return nil, err
@@ -75,6 +81,7 @@ func (h *handlers) get(ctx context.Context, _ *struct{}) (*Response, error) {
 	return &Response{Body: Settings{
 		DefaultRefreshCadence: updateconfigs.RefreshCadence(c),
 		DefaultMinAge:         updateconfigs.MinAge(minAge),
+		DefaultInstallStyle:   updateconfigs.InstallStyle(style),
 
 		MaintenanceStart:           fmt.Sprintf("%02d:%02d", int(w.Start.Hours()), int(w.Start.Minutes())%60),
 		MaintenanceDurationMinutes: int(w.Duration.Minutes()),
@@ -100,6 +107,10 @@ func (h *handlers) update(ctx context.Context, in *updateInput) (*Response, erro
 	}
 
 	if err := h.store.SetDefaultMinAge(ctx, string(in.Body.DefaultMinAge)); err != nil {
+		return nil, err
+	}
+
+	if err := h.store.SetDefaultInstallStyle(ctx, string(in.Body.DefaultInstallStyle)); err != nil {
 		return nil, err
 	}
 

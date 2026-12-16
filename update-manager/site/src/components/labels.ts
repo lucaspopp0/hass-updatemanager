@@ -1,4 +1,4 @@
-import type { Cadence, MinAge } from "../apiClient"
+import type { Cadence, InstallStyle, MinAge } from "../apiClient"
 
 export const CADENCE_LABELS: Record<Cadence, string> = {
   "1m": "every minute",
@@ -19,6 +19,18 @@ export const MIN_AGE_LABELS: Record<MinAge, string> = {
   "3d": "wait 3 days",
   "7d": "wait 7 days",
   "14d": "wait 14 days",
+}
+
+export const INSTALL_STYLE_LABELS: Record<InstallStyle, string> = {
+  manual: "Manual",
+  window: "Automatic, in the maintenance window",
+  immediate: "Automatic, as soon as possible",
+}
+
+export const INSTALL_STYLE_HELP: Record<InstallStyle, string> = {
+  manual: "Never installed automatically. Use Update now to install it.",
+  window: "Installed during the maintenance window once the wait is over.",
+  immediate: "Installed as soon as the wait is over, even outside the maintenance window.",
 }
 
 // "2d 4h", "5h 10m", "12m"

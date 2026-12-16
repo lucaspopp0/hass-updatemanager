@@ -12,7 +12,6 @@ import {
   DialogTitle,
   Divider,
   FormControl,
-  FormControlLabel,
   FormHelperText,
   IconButton,
   InputLabel,
@@ -20,7 +19,6 @@ import {
   Paper,
   Select,
   Stack,
-  Switch,
   Table,
   TableBody,
   TableCell,
@@ -37,6 +35,8 @@ import {
   CADENCES,
   Defaults,
   EntityConfig,
+  INSTALL_STYLES,
+  InstallStyle,
   getDefaults,
   listConfigs,
   listUpdates,
@@ -46,7 +46,7 @@ import {
   setDefaults,
   Update,
 } from "../apiClient"
-import { CADENCE_LABELS, MIN_AGE_LABELS } from "./labels"
+import { CADENCE_LABELS, INSTALL_STYLE_HELP, INSTALL_STYLE_LABELS, MIN_AGE_LABELS } from "./labels"
 
 const USE_DEFAULT = "default"
 
@@ -76,6 +76,15 @@ function cadenceItems() {
   ))
 }
 
+// Select needs its MenuItems as direct children, so these return arrays, not fragments
+function installStyleItems() {
+  return INSTALL_STYLES.map(m => (
+    <MenuItem key={m} value={m}>
+      {INSTALL_STYLE_LABELS[m]}
+    </MenuItem>
+  ))
+}
+
 type EditDialogProps = {
   update: Update | null
   config: EntityConfig | undefined
@@ -87,14 +96,14 @@ type EditDialogProps = {
 const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClose, onSaved }) => {
   const [cadence, setCadence] = React.useState<string>(USE_DEFAULT)
   const [minAge, setMinAge] = React.useState<string>(USE_DEFAULT)
-  const [hold, setHold] = React.useState(false)
+  const [installStyle, setInstallStyle] = React.useState<string>(USE_DEFAULT)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     setCadence(config?.cadence ?? USE_DEFAULT)
     setMinAge(config?.minAge ?? USE_DEFAULT)
-    setHold(config?.hold ?? false)
+    setInstallStyle(config?.installStyle ?? USE_DEFAULT)
     setError(null)
   }, [update, config])
 
@@ -110,7 +119,7 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClo
         {
           cadence: cadence === USE_DEFAULT ? undefined : (cadence as Cadence),
           minAge: minAge === USE_DEFAULT ? undefined : (minAge as MinAge),
-          hold,
+          installStyle: installStyle === USE_DEFAULT ? undefined : (installStyle as InstallStyle),
         },
         config !== undefined,
       )
@@ -163,10 +172,22 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClo
             </FormHelperText>
           </FormControl>
 
-          <FormControlLabel
-            control={<Switch checked={hold} onChange={e => setHold(e.target.checked)} />}
-            label="Never install automatically"
-          />
+          <FormControl fullWidth>
+            <InputLabel id="edit-install-style-label">Install style</InputLabel>
+            <Select
+              labelId="edit-install-style-label"
+              label="Install style"
+              value={installStyle}
+              onChange={e => setInstallStyle(e.target.value)}
+            >
+              <MenuItem value={USE_DEFAULT}>Use default ({INSTALL_STYLE_LABELS[defaults.installStyle]})</MenuItem>
+              <Divider />
+              {installStyleItems()}
+            </Select>
+            <FormHelperText>
+              {INSTALL_STYLE_HELP[(installStyle === USE_DEFAULT ? defaults.installStyle : installStyle) as InstallStyle]}
+            </FormHelperText>
+          </FormControl>
         </Stack>
 
         {error && (
@@ -237,7 +258,7 @@ const SettingsPage: React.FC = () => {
         Schedule
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Updates are installed automatically during the maintenance window, once they have been available long enough.
+        Updates are installed automatically, in the maintenance window or as soon as possible, once they have been available long enough.
         These apply to every entity unless it has its own settings below.
       </Typography>
       <Paper variant="outlined" sx={{ p: 2, mb: 4 }}>
@@ -262,6 +283,17 @@ const SettingsPage: React.FC = () => {
               onChange={e => changeDefaults({ ...defaults, minAge: e.target.value as MinAge })}
             >
               {minAgeItems()}
+            </Select>
+          </FormControl>
+          <FormControl size="small" sx={{ minWidth: 280 }}>
+            <InputLabel id="default-install-style-label">Default install style</InputLabel>
+            <Select
+              labelId="default-install-style-label"
+              label="Default install style"
+              value={defaults.installStyle}
+              onChange={e => changeDefaults({ ...defaults, installStyle: e.target.value as InstallStyle })}
+            >
+              {installStyleItems()}
             </Select>
           </FormControl>
           <TextField
@@ -308,7 +340,7 @@ const SettingsPage: React.FC = () => {
                 <TableCell>Name</TableCell>
                 <TableCell>Checks</TableCell>
                 <TableCell>Wait before installing</TableCell>
-                <TableCell>Auto-install</TableCell>
+                <TableCell>Install style</TableCell>
                 <TableCell />
               </TableRow>
             </TableHead>
@@ -317,6 +349,7 @@ const SettingsPage: React.FC = () => {
                 const config = data.configs[u.entityId]
                 const cadence = config?.cadence
                 const minAge = config?.minAge
+                const installStyle = config?.installStyle
 
                 return (
                   <TableRow key={u.entityId}>
@@ -332,7 +365,12 @@ const SettingsPage: React.FC = () => {
                       {minAge === undefined && <DefaultNote />}
                     </TableCell>
                     <TableCell>
-                      {config?.hold ? <Chip size="small" color="warning" label="Held" /> : "Enabled"}
+                      {installStyle === "manual" || (installStyle === undefined && defaults.installStyle === "manual") ? (
+                        <Chip size="small" color="warning" label={INSTALL_STYLE_LABELS.manual} />
+                      ) : (
+                        INSTALL_STYLE_LABELS[installStyle ?? defaults.installStyle]
+                      )}
+                      {installStyle === undefined && <DefaultNote />}
                     </TableCell>
                     <TableCell align="right">
                       <IconButton aria-label={`Edit settings for ${u.name || u.entityId}`} onClick={() => setEditing(u)}>

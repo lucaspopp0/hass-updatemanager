@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"path/filepath"
 	"testing"
 	"time"
@@ -126,11 +127,11 @@ func TestUpdateConfigSoakFields(t *testing.T) {
 	ctx := context.Background()
 	s := openTest(t)
 
-	require.NoError(t, s.CreateUpdateConfig(ctx, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", Hold: true}))
+	require.NoError(t, s.CreateUpdateConfig(ctx, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", InstallStyle: "manual"}))
 
 	got, err := s.GetUpdateConfig(ctx, "update.a")
 	require.NoError(t, err)
-	require.Equal(t, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", Hold: true}, *got)
+	require.Equal(t, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", InstallStyle: "manual"}, *got)
 
 	require.NoError(t, s.UpdateUpdateConfig(ctx, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h"}))
 	got, err = s.GetUpdateConfig(ctx, "update.a")
@@ -209,4 +210,54 @@ func TestMaintenanceWindow(t *testing.T) {
 	got, err = s.GetMaintenanceWindow(ctx)
 	require.NoError(t, err)
 	require.Equal(t, want, got)
+}
+
+func TestDefaultInstallStyle(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+
+	got, err := s.GetDefaultInstallStyle(ctx)
+	require.NoError(t, err)
+	require.Equal(t, DefaultInstallStyle, got)
+
+	require.NoError(t, s.SetDefaultInstallStyle(ctx, InstallImmediate))
+	got, err = s.GetDefaultInstallStyle(ctx)
+	require.NoError(t, err)
+	require.Equal(t, InstallImmediate, got)
+}
+
+func TestInstallStyleMigrationConvertsHold(t *testing.T) {
+	ctx := context.Background()
+
+	db, err := sql.Open("sqlite", "file:"+filepath.Join(t.TempDir(), "old.db"))
+	require.NoError(t, err)
+	t.Cleanup(func() { db.Close() })
+
+	_, err = db.ExecContext(ctx, `CREATE TABLE schema_migrations (
+		version INTEGER NOT NULL PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)`)
+	require.NoError(t, err)
+
+	all, err := loadMigrations()
+	require.NoError(t, err)
+
+	for _, m := range all {
+		if m.version <= 4 {
+			require.NoError(t, applyMigration(ctx, db, m))
+		}
+	}
+
+	_, err = db.ExecContext(ctx, `INSERT INTO update_configs (entity_id, refresh_cadence, hold) VALUES ('update.held', '1d', 1), ('update.free', '1d', 0)`)
+	require.NoError(t, err)
+
+	require.NoError(t, migrate(ctx, db))
+
+	s := &SQLite{db: db}
+
+	held, err := s.GetUpdateConfig(ctx, "update.held")
+	require.NoError(t, err)
+	require.Equal(t, InstallManual, held.InstallStyle)
+
+	free, err := s.GetUpdateConfig(ctx, "update.free")
+	require.NoError(t, err)
+	require.Equal(t, "", free.InstallStyle)
 }
