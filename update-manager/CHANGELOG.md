@@ -1,6 +1,11 @@
+# v0.1.23
+ * [`7d08961d`](https://github.com/lucaspopp0/hass-updatemanager/commit/7d08961d) Migrate site UI from Radix Themes to Material UI (#61)
+
+ * [`a1bc80ff`](https://github.com/lucaspopp0/hass-updatemanager/commit/a1bc80ff) Add pr-screenshots skill (#62)
+ * [`61acb9f8`](https://github.com/lucaspopp0/hass-updatemanager/commit/61acb9f8) Add pr-screenshots skill (#62)
+
 # v0.1.21
  * [`698740f5`](https://github.com/lucaspopp0/hass-updatemanager/commit/698740f5) Install eligible updates automatically, respecting soak and hold (#60)
-
 
 # v0.1.20
  * [`0fe0befc`](https://github.com/lucaspopp0/hass-updatemanager/commit/0fe0befc) Add update check scheduler (design and implementation) (#55)

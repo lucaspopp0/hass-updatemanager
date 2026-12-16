@@ -1,7 +1,35 @@
 import * as React from "react"
 import type { HeadFC, PageProps } from "gatsby"
-import { Badge, Button, Callout, Dialog, Flex, Heading, IconButton, Select, Switch, Table, Text } from "@radix-ui/themes"
-import { Pencil1Icon } from "@radix-ui/react-icons"
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Divider,
+  FormControl,
+  FormControlLabel,
+  FormHelperText,
+  IconButton,
+  InputLabel,
+  MenuItem,
+  Select,
+  Stack,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from "@mui/material"
+import EditIcon from "@mui/icons-material/Edit"
 
 import {
   Cadence,
@@ -41,16 +69,13 @@ const MIN_AGE_LABELS: Record<MinAge, string> = {
   "14d": "wait 14 days",
 }
 
-function MinAgeItems() {
-  return (
-    <>
-      {MIN_AGES.map(m => (
-        <Select.Item key={m} value={m}>
-          {m} ({MIN_AGE_LABELS[m]})
-        </Select.Item>
-      ))}
-    </>
-  )
+// Select needs its MenuItems as direct children, so these return arrays, not fragments
+function minAgeItems() {
+  return MIN_AGES.map(m => (
+    <MenuItem key={m} value={m}>
+      {m} ({MIN_AGE_LABELS[m]})
+    </MenuItem>
+  ))
 }
 
 // "2d 4h", "5h 10m", "12m"
@@ -67,32 +92,33 @@ function formatRemaining(ms: number): string {
 function AutoInstallCell({ update }: { update: Update }) {
   switch (update.autoInstall) {
     case "held":
-      return <Badge color="orange">Held</Badge>
+      return <Chip size="small" color="warning" label="Held" />
     case "eligible":
-      return <Badge color="green">Installs in the next maintenance window</Badge>
+      return <Chip size="small" color="success" label="Installs in the next maintenance window" />
     case "waiting":
       return (
-        <Badge color="gray">
-          {update.eligibleAt
-            ? `Eligible in ${formatRemaining(update.eligibleAt.getTime() - Date.now())}`
-            : "Waiting to be seen"}
-        </Badge>
+        <Chip
+          size="small"
+          variant="outlined"
+          label={
+            update.eligibleAt
+              ? `Eligible in ${formatRemaining(update.eligibleAt.getTime() - Date.now())}`
+              : "Waiting to be seen"
+          }
+        />
       )
     default:
       return null
   }
 }
 
-function CadenceItems() {
-  return (
-    <>
-      {CADENCES.map(c => (
-        <Select.Item key={c} value={c}>
-          {c} ({CADENCE_LABELS[c]})
-        </Select.Item>
-      ))}
-    </>
-  )
+// Select needs its MenuItems as direct children, so these return arrays, not fragments
+function cadenceItems() {
+  return CADENCES.map(c => (
+    <MenuItem key={c} value={c}>
+      {c} ({CADENCE_LABELS[c]})
+    </MenuItem>
+  ))
 }
 
 type EditDialogProps = {
@@ -143,71 +169,71 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClo
   }
 
   return (
-    <Dialog.Root open={update !== null} onOpenChange={open => !open && onClose()}>
-      <Dialog.Content maxWidth="420px">
-        <Dialog.Title>{update?.name || update?.entityId}</Dialog.Title>
-        <Dialog.Description size="2" mb="4">
+    <Dialog open={update !== null} onClose={onClose} fullWidth maxWidth="xs">
+      <DialogTitle>{update?.name || update?.entityId}</DialogTitle>
+      <DialogContent>
+        <DialogContentText sx={{ mb: 3 }}>
           How often to check for updates, and when to install them automatically.
-        </Dialog.Description>
+        </DialogContentText>
 
-        <Flex direction="column" gap="4">
-          <Flex direction="column" gap="1">
-            <Text as="label" size="2" weight="medium" id="edit-cadence-label">
-              Check frequency
-            </Text>
-            <Select.Root value={cadence} onValueChange={setCadence}>
-              <Select.Trigger aria-labelledby="edit-cadence-label" style={{ width: "100%" }} />
-              <Select.Content>
-                <Select.Item value={USE_DEFAULT}>Use default ({defaults.cadence})</Select.Item>
-                <Select.Separator />
-                <CadenceItems />
-              </Select.Content>
-            </Select.Root>
-          </Flex>
+        <Stack spacing={3}>
+          <FormControl fullWidth>
+            <InputLabel id="edit-cadence-label">Check frequency</InputLabel>
+            <Select
+              labelId="edit-cadence-label"
+              label="Check frequency"
+              value={cadence}
+              onChange={e => setCadence(e.target.value)}
+            >
+              <MenuItem value={USE_DEFAULT}>Use default ({defaults.cadence})</MenuItem>
+              <Divider />
+              {cadenceItems()}
+            </Select>
+          </FormControl>
 
-          <Flex direction="column" gap="1">
-            <Text as="label" size="2" weight="medium" id="edit-min-age-label">
-              Wait before installing
-            </Text>
-            <Select.Root value={minAge} onValueChange={setMinAge}>
-              <Select.Trigger aria-labelledby="edit-min-age-label" style={{ width: "100%" }} />
-              <Select.Content>
-                <Select.Item value={USE_DEFAULT}>Use default ({defaults.minAge})</Select.Item>
-                <Select.Separator />
-                <MinAgeItems />
-              </Select.Content>
-            </Select.Root>
-            <Text size="1" color="gray">
+          <FormControl fullWidth>
+            <InputLabel id="edit-min-age-label">Wait before installing</InputLabel>
+            <Select
+              labelId="edit-min-age-label"
+              label="Wait before installing"
+              value={minAge}
+              onChange={e => setMinAge(e.target.value)}
+            >
+              <MenuItem value={USE_DEFAULT}>Use default ({defaults.minAge})</MenuItem>
+              <Divider />
+              {minAgeItems()}
+            </Select>
+            <FormHelperText>
               A version is installed once it has been available this long. A newer release restarts the wait.
-            </Text>
-          </Flex>
+            </FormHelperText>
+          </FormControl>
 
-          <Text as="label" size="2">
-            <Flex gap="2" align="center">
-              <Switch checked={hold} onCheckedChange={setHold} aria-label="Never install automatically" />
-              Never install automatically
-            </Flex>
-          </Text>
-        </Flex>
+          <FormControlLabel
+            control={<Switch checked={hold} onChange={e => setHold(e.target.checked)} />}
+            label="Never install automatically"
+          />
+        </Stack>
 
         {error && (
-          <Callout.Root color="red" mt="3" size="1">
-            <Callout.Text>Failed to save: {error}</Callout.Text>
-          </Callout.Root>
+          <Alert severity="error" sx={{ mt: 2 }}>
+            Failed to save: {error}
+          </Alert>
         )}
-
-        <Flex gap="3" mt="4" justify="end">
-          <Dialog.Close>
-            <Button variant="soft" color="gray">
-              Cancel
-            </Button>
-          </Dialog.Close>
-          <Button onClick={save} loading={saving}>
-            Save
-          </Button>
-        </Flex>
-      </Dialog.Content>
-    </Dialog.Root>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button color="inherit" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button
+          variant="contained"
+          onClick={save}
+          disabled={saving}
+          startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
+        >
+          Save
+        </Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 
@@ -244,95 +270,91 @@ const IndexPage: React.FC<PageProps> = () => {
   }
 
   return (
-    <main style={{ padding: 24 }}>
-      <Heading mb="4">Update Manager</Heading>
-      {error && <Text color="red">Failed to load updates: {error}</Text>}
-      {!error && data === null && <Text>Loading…</Text>}
+    <Box component="main" sx={{ p: 3 }}>
+      <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
+        Update Manager
+      </Typography>
+      {error && <Alert severity="error">Failed to load updates: {error}</Alert>}
+      {!error && data === null && <Typography>Loading…</Typography>}
       {data && (
         <>
-          <Flex align="center" gap="3" mb="4">
-            <Text as="label" size="2" id="default-cadence-label">
-              Default check frequency
-            </Text>
-            <Select.Root
-              value={data.defaults.cadence}
-              onValueChange={v => changeDefaults({ ...data.defaults, cadence: v as Cadence })}
-            >
-              <Select.Trigger aria-labelledby="default-cadence-label" />
-              <Select.Content>
-                <CadenceItems />
-              </Select.Content>
-            </Select.Root>
-            <Text as="label" size="2" id="default-min-age-label" ml="4">
-              Default wait before installing
-            </Text>
-            <Select.Root
-              value={data.defaults.minAge}
-              onValueChange={v => changeDefaults({ ...data.defaults, minAge: v as MinAge })}
-            >
-              <Select.Trigger aria-labelledby="default-min-age-label" />
-              <Select.Content>
-                <MinAgeItems />
-              </Select.Content>
-            </Select.Root>
-            {defaultError && <Text color="red">Failed to save: {defaultError}</Text>}
-          </Flex>
+          <Stack direction="row" spacing={2} sx={{ mb: 3, alignItems: "center", flexWrap: "wrap", rowGap: 2 }}>
+            <FormControl size="small" sx={{ minWidth: 240 }}>
+              <InputLabel id="default-cadence-label">Default check frequency</InputLabel>
+              <Select
+                labelId="default-cadence-label"
+                label="Default check frequency"
+                value={data.defaults.cadence}
+                onChange={e => changeDefaults({ ...data.defaults, cadence: e.target.value as Cadence })}
+              >
+                {cadenceItems()}
+              </Select>
+            </FormControl>
+            <FormControl size="small" sx={{ minWidth: 280 }}>
+              <InputLabel id="default-min-age-label">Default wait before installing</InputLabel>
+              <Select
+                labelId="default-min-age-label"
+                label="Default wait before installing"
+                value={data.defaults.minAge}
+                onChange={e => changeDefaults({ ...data.defaults, minAge: e.target.value as MinAge })}
+              >
+                {minAgeItems()}
+              </Select>
+            </FormControl>
+            {defaultError && <Alert severity="error">Failed to save: {defaultError}</Alert>}
+          </Stack>
 
-          {data.updates.length === 0 && <Text>No update entities found.</Text>}
+          {data.updates.length === 0 && <Typography>No update entities found.</Typography>}
           {data.updates.length > 0 && (
-            <Table.Root>
-              <Table.Header>
-                <Table.Row>
-                  <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>Installed</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>Latest</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>Checks</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell>Auto-install</Table.ColumnHeaderCell>
-                  <Table.ColumnHeaderCell />
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {data.updates.map(u => {
-                  const config = data.configs[u.entityId]
-                  const override = config?.cadence
+            <TableContainer>
+              <Table>
+                <TableHead>
+                  <TableRow>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Installed</TableCell>
+                    <TableCell>Latest</TableCell>
+                    <TableCell>Checks</TableCell>
+                    <TableCell>Auto-install</TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {data.updates.map(u => {
+                    const config = data.configs[u.entityId]
+                    const override = config?.cadence
 
-                  return (
-                    <Table.Row key={u.entityId}>
-                      <Table.RowHeaderCell>{u.name || u.entityId}</Table.RowHeaderCell>
-                      <Table.Cell>{u.installedVersion}</Table.Cell>
-                      <Table.Cell>
-                        {u.latestVersion}{" "}
-                        {u.updateAvailable && (
-                          <Badge color="blue" ml="1">
-                            Update available
-                          </Badge>
-                        )}
-                      </Table.Cell>
-                      <Table.Cell>
-                        {CADENCE_LABELS[override ?? data.defaults.cadence]}
-                        {override === undefined && (
-                          <Text color="gray" ml="1">
-                            (default)
-                          </Text>
-                        )}
-                      </Table.Cell>
-                      <Table.Cell>
-                        <AutoInstallCell update={u} />
-                      </Table.Cell>
-                      <Table.Cell justify="end">
-                        <IconButton
-                          variant="ghost"
-                          aria-label={`Edit settings for ${u.name || u.entityId}`}
-                          onClick={() => setEditing(u)}
-                        >
-                          <Pencil1Icon />
-                        </IconButton>
-                      </Table.Cell>
-                    </Table.Row>
-                  )
-                })}
-              </Table.Body>
-            </Table.Root>
+                    return (
+                      <TableRow key={u.entityId}>
+                        <TableCell component="th" scope="row">
+                          {u.name || u.entityId}
+                        </TableCell>
+                        <TableCell>{u.installedVersion}</TableCell>
+                        <TableCell>
+                          {u.latestVersion}{" "}
+                          {u.updateAvailable && <Chip size="small" color="primary" label="Update available" sx={{ ml: 0.5 }} />}
+                        </TableCell>
+                        <TableCell>
+                          {CADENCE_LABELS[override ?? data.defaults.cadence]}
+                          {override === undefined && (
+                            <Typography component="span" variant="inherit" color="text.secondary" sx={{ ml: 0.5 }}>
+                              (default)
+                            </Typography>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          <AutoInstallCell update={u} />
+                        </TableCell>
+                        <TableCell align="right">
+                          <IconButton aria-label={`Edit settings for ${u.name || u.entityId}`} onClick={() => setEditing(u)}>
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
           )}
 
           <EditDialog
@@ -344,7 +366,7 @@ const IndexPage: React.FC<PageProps> = () => {
           />
         </>
       )}
-    </main>
+    </Box>
   )
 }
 
