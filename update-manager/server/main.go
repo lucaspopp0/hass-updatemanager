@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/lucaspopp0/hass-update-manager/update-manager/api"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
@@ -36,11 +35,6 @@ func main() {
 	manager := updatemanager.NewManager(updatemanager.Config{
 		HomeAssistant: hass,
 		Store:         st,
-
-		MaintenanceDetails: updatemanager.MaintenanceDetails{
-			StartTime: time.Duration(12+5) * time.Hour,
-			Duration:  2 * time.Hour,
-		},
 	})
 
 	scheduler := updatemanager.NewScheduler(updatemanager.SchedulerConfig{

@@ -326,6 +326,66 @@ func (_c *MockStore_GetDefaultRefreshCadence_Call) RunAndReturn(run func(ctx con
 	return _c
 }
 
+// GetMaintenanceWindow provides a mock function for the type MockStore
+func (_mock *MockStore) GetMaintenanceWindow(ctx context.Context) (store.MaintenanceWindow, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetMaintenanceWindow")
+	}
+
+	var r0 store.MaintenanceWindow
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (store.MaintenanceWindow, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) store.MaintenanceWindow); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(store.MaintenanceWindow)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_GetMaintenanceWindow_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetMaintenanceWindow'
+type MockStore_GetMaintenanceWindow_Call struct {
+	*mock.Call
+}
+
+// GetMaintenanceWindow is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockStore_Expecter) GetMaintenanceWindow(ctx any) *MockStore_GetMaintenanceWindow_Call {
+	return &MockStore_GetMaintenanceWindow_Call{Call: _e.mock.On("GetMaintenanceWindow", ctx)}
+}
+
+func (_c *MockStore_GetMaintenanceWindow_Call) Run(run func(ctx context.Context)) *MockStore_GetMaintenanceWindow_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_GetMaintenanceWindow_Call) Return(maintenanceWindow store.MaintenanceWindow, err error) *MockStore_GetMaintenanceWindow_Call {
+	_c.Call.Return(maintenanceWindow, err)
+	return _c
+}
+
+func (_c *MockStore_GetMaintenanceWindow_Call) RunAndReturn(run func(ctx context.Context) (store.MaintenanceWindow, error)) *MockStore_GetMaintenanceWindow_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // GetUpdateConfig provides a mock function for the type MockStore
 func (_mock *MockStore) GetUpdateConfig(ctx context.Context, entityID string) (*store.UpdateConfig, error) {
 	ret := _mock.Called(ctx, entityID)
@@ -810,6 +870,63 @@ func (_c *MockStore_SetDefaultRefreshCadence_Call) Return(err error) *MockStore_
 }
 
 func (_c *MockStore_SetDefaultRefreshCadence_Call) RunAndReturn(run func(ctx context.Context, cadence string) error) *MockStore_SetDefaultRefreshCadence_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetMaintenanceWindow provides a mock function for the type MockStore
+func (_mock *MockStore) SetMaintenanceWindow(ctx context.Context, w store.MaintenanceWindow) error {
+	ret := _mock.Called(ctx, w)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetMaintenanceWindow")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, store.MaintenanceWindow) error); ok {
+		r0 = returnFunc(ctx, w)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SetMaintenanceWindow_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetMaintenanceWindow'
+type MockStore_SetMaintenanceWindow_Call struct {
+	*mock.Call
+}
+
+// SetMaintenanceWindow is a helper method to define mock.On call
+//   - ctx context.Context
+//   - w store.MaintenanceWindow
+func (_e *MockStore_Expecter) SetMaintenanceWindow(ctx any, w any) *MockStore_SetMaintenanceWindow_Call {
+	return &MockStore_SetMaintenanceWindow_Call{Call: _e.mock.On("SetMaintenanceWindow", ctx, w)}
+}
+
+func (_c *MockStore_SetMaintenanceWindow_Call) Run(run func(ctx context.Context, w store.MaintenanceWindow)) *MockStore_SetMaintenanceWindow_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 store.MaintenanceWindow
+		if args[1] != nil {
+			arg1 = args[1].(store.MaintenanceWindow)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SetMaintenanceWindow_Call) Return(err error) *MockStore_SetMaintenanceWindow_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SetMaintenanceWindow_Call) RunAndReturn(run func(ctx context.Context, w store.MaintenanceWindow) error) *MockStore_SetMaintenanceWindow_Call {
 	_c.Call.Return(run)
 	return _c
 }

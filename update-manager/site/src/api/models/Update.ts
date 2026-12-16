@@ -25,9 +25,17 @@ export class Update {
     * Home Assistant update entity
     */
     'entityId': string;
+    /**
+    * An install is running right now
+    */
+    'inProgress': boolean;
     'installedVersion': string;
     'latestVersion': string;
     'name': string;
+    /**
+    * When the update is expected to install: the first maintenance window once it is eligible. Absent when held, not yet seen, or no update is available
+    */
+    'scheduledAt'?: Date;
     'updateAvailable': boolean;
 
     static readonly discriminator: string | undefined = undefined;
@@ -54,6 +62,12 @@ export class Update {
             "format": ""
         },
         {
+            "name": "inProgress",
+            "baseName": "inProgress",
+            "type": "boolean",
+            "format": ""
+        },
+        {
             "name": "installedVersion",
             "baseName": "installedVersion",
             "type": "string",
@@ -70,6 +84,12 @@ export class Update {
             "baseName": "name",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "scheduledAt",
+            "baseName": "scheduledAt",
+            "type": "Date",
+            "format": "date-time"
         },
         {
             "name": "updateAvailable",

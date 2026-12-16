@@ -47,6 +47,16 @@ export interface DefaultApiGetUpdateConfigRequest {
     entity_id: string
 }
 
+export interface DefaultApiInstallUpdateableRequest {
+    /**
+     * Home Assistant update entity
+     * Defaults to: undefined
+     * @type string
+     * @memberof DefaultApiinstallUpdateable
+     */
+    entityId: string
+}
+
 export interface DefaultApiListUpdateConfigsRequest {
 }
 
@@ -150,6 +160,24 @@ export class ObjectDefaultApi {
      */
     public getUpdateConfig(param: DefaultApiGetUpdateConfigRequest, options?: ConfigurationOptions): Promise<UpdateConfig> {
         return this.api.getUpdateConfig(param.entity_id,  options).toPromise();
+    }
+
+    /**
+     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Install an update now
+     * @param param the request object
+     */
+    public installUpdateableWithHttpInfo(param: DefaultApiInstallUpdateableRequest, options?: ConfigurationOptions): Promise<HttpInfo<void>> {
+        return this.api.installUpdateableWithHttpInfo(param.entityId,  options).toPromise();
+    }
+
+    /**
+     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Install an update now
+     * @param param the request object
+     */
+    public installUpdateable(param: DefaultApiInstallUpdateableRequest, options?: ConfigurationOptions): Promise<void> {
+        return this.api.installUpdateable(param.entityId,  options).toPromise();
     }
 
     /**
