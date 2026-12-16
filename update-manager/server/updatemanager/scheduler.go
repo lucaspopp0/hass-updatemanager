@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"math/rand"
 	"sort"
-	"strconv"
 	"time"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/autoinstall"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/store"
 )
@@ -160,7 +160,7 @@ func (s *scheduler) Tick(ctx context.Context) error {
 	}
 
 	if s.entityIDs == nil || now.Sub(s.cachedAt) >= entityCacheTTL {
-		if err := s.refreshEntities(); err != nil {
+		if err := s.refreshEntities(ctx); err != nil {
 			return err
 		}
 	}
@@ -172,7 +172,10 @@ func (s *scheduler) Tick(ctx context.Context) error {
 		checks:         map[string]store.UpdateCheck{},
 	}
 	for _, c := range configs {
-		plan.cadences[c.EntityID] = c.RefreshCadence
+		// A config may only override the soak or hold, not the cadence.
+		if c.RefreshCadence != "" {
+			plan.cadences[c.EntityID] = c.RefreshCadence
+		}
 	}
 	for _, c := range checks {
 		plan.checks[c.EntityID] = c
@@ -186,7 +189,7 @@ func (s *scheduler) Tick(ctx context.Context) error {
 	// Something is due: take a fresh listing so in-progress installs are seen
 	// and entities removed from Home Assistant are dropped.
 	if s.cachedAt.Before(now) {
-		if err := s.refreshEntities(); err != nil {
+		if err := s.refreshEntities(ctx); err != nil {
 			return err
 		}
 	}
@@ -213,7 +216,7 @@ func (s *scheduler) Tick(ctx context.Context) error {
 }
 
 // refreshEntities re-lists update entities and caches their IDs.
-func (s *scheduler) refreshEntities() error {
+func (s *scheduler) refreshEntities(ctx context.Context) error {
 	updates, err := s.HomeAssistant.ListUpdates()
 	if err != nil {
 		return s.hassError(fmt.Errorf("list updates: %w", err))
@@ -229,7 +232,28 @@ func (s *scheduler) refreshEntities() error {
 	s.cachedAt = s.Clock.Now()
 	s.lastListing = updates
 
+	s.recordSightings(ctx, updates)
+
 	return nil
+}
+
+// recordSightings stores the first time each pending version was seen, which
+// the soak gate depends on. A failure only delays installs, so it is logged.
+func (s *scheduler) recordSightings(ctx context.Context, updates []homeassistant.UpdateEntity) {
+	sightings := []store.VersionSighting{}
+
+	for _, u := range updates {
+		v := u.Attributes.LatestVersion
+		if v == "" || v == u.Attributes.InstalledVersion {
+			continue
+		}
+
+		sightings = append(sightings, store.VersionSighting{EntityID: u.EntityID, Version: v})
+	}
+
+	if err := s.Store.RecordVersionSightings(ctx, s.Clock.Now(), sightings); err != nil {
+		fmt.Printf("update check scheduler: record version sightings: %v\n", err)
+	}
 }
 
 func (s *scheduler) inProgress() map[string]bool {
@@ -384,23 +408,10 @@ func retryDelay(n int) time.Duration {
 
 // ParseCadence parses values like "15m", "6h" and "2d".
 func ParseCadence(c string) (time.Duration, error) {
-	if len(c) < 2 {
+	d, err := autoinstall.ParseDuration(c)
+	if err != nil {
 		return 0, fmt.Errorf("invalid cadence %q", c)
 	}
 
-	n, err := strconv.Atoi(c[:len(c)-1])
-	if err != nil || n <= 0 {
-		return 0, fmt.Errorf("invalid cadence %q", c)
-	}
-
-	switch c[len(c)-1] {
-	case 'm':
-		return time.Duration(n) * time.Minute, nil
-	case 'h':
-		return time.Duration(n) * time.Hour, nil
-	case 'd':
-		return time.Duration(n) * 24 * time.Hour, nil
-	}
-
-	return 0, fmt.Errorf("invalid cadence %q", c)
+	return d, nil
 }

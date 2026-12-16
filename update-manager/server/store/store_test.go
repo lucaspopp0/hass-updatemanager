@@ -40,7 +40,7 @@ func TestUpdateConfigCRUD(t *testing.T) {
 
 	list, err = s.ListUpdateConfigs(ctx)
 	require.NoError(t, err)
-	require.Equal(t, []UpdateConfig{{"update.a", "1h"}, {"update.b", "1d"}}, list)
+	require.Equal(t, []UpdateConfig{{EntityID: "update.a", RefreshCadence: "1h"}, {EntityID: "update.b", RefreshCadence: "1d"}}, list)
 
 	require.NoError(t, s.UpdateUpdateConfig(ctx, UpdateConfig{EntityID: "update.a", RefreshCadence: "7d"}))
 	got, err = s.GetUpdateConfig(ctx, "update.a")
@@ -119,5 +119,78 @@ func TestUpdateChecks(t *testing.T) {
 		got, err = s.ListUpdateChecks(ctx)
 		require.NoError(t, err)
 		require.Equal(t, UpdateCheck{EntityID: "update.a", LastCheckedAt: later}, got[0])
+	})
+}
+
+func TestUpdateConfigSoakFields(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+
+	require.NoError(t, s.CreateUpdateConfig(ctx, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", Hold: true}))
+
+	got, err := s.GetUpdateConfig(ctx, "update.a")
+	require.NoError(t, err)
+	require.Equal(t, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", Hold: true}, *got)
+
+	require.NoError(t, s.UpdateUpdateConfig(ctx, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h"}))
+	got, err = s.GetUpdateConfig(ctx, "update.a")
+	require.NoError(t, err)
+	require.Equal(t, UpdateConfig{EntityID: "update.a", RefreshCadence: "1h"}, *got)
+}
+
+func TestDefaultMinAge(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+
+	got, err := s.GetDefaultMinAge(ctx)
+	require.NoError(t, err)
+	require.Equal(t, DefaultMinAge, got)
+
+	require.NoError(t, s.SetDefaultMinAge(ctx, "7d"))
+	got, err = s.GetDefaultMinAge(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "7d", got)
+}
+
+func TestVersionSightings(t *testing.T) {
+	ctx := context.Background()
+	t0 := time.Date(2026, 12, 14, 12, 0, 0, 0, time.UTC)
+
+	t.Run("the first call seeds sightings as already aged", func(t *testing.T) {
+		s := openTest(t)
+
+		require.NoError(t, s.RecordVersionSightings(ctx, t0, []VersionSighting{{EntityID: "update.a", Version: "1"}}))
+		require.NoError(t, s.RecordVersionSightings(ctx, t0.Add(time.Hour), []VersionSighting{{EntityID: "update.a", Version: "2"}}))
+
+		got, err := s.ListVersionSightings(ctx)
+		require.NoError(t, err)
+		require.Equal(t, []VersionSighting{
+			{EntityID: "update.a", Version: "1", FirstSeenAt: time.Unix(0, 0).UTC()},
+			{EntityID: "update.a", Version: "2", FirstSeenAt: t0.Add(time.Hour)},
+		}, got)
+	})
+
+	t.Run("an empty first call still seeds", func(t *testing.T) {
+		s := openTest(t)
+
+		require.NoError(t, s.RecordVersionSightings(ctx, t0, nil))
+		require.NoError(t, s.RecordVersionSightings(ctx, t0, []VersionSighting{{EntityID: "update.a", Version: "1"}}))
+
+		got, err := s.ListVersionSightings(ctx)
+		require.NoError(t, err)
+		require.Equal(t, []VersionSighting{{EntityID: "update.a", Version: "1", FirstSeenAt: t0}}, got)
+	})
+
+	t.Run("a repeated sighting keeps the first time", func(t *testing.T) {
+		s := openTest(t)
+		require.NoError(t, s.RecordVersionSightings(ctx, t0, nil))
+
+		v := []VersionSighting{{EntityID: "update.a", Version: "1"}}
+		require.NoError(t, s.RecordVersionSightings(ctx, t0, v))
+		require.NoError(t, s.RecordVersionSightings(ctx, t0.Add(time.Hour), v))
+
+		got, err := s.ListVersionSightings(ctx)
+		require.NoError(t, err)
+		require.Equal(t, []VersionSighting{{EntityID: "update.a", Version: "1", FirstSeenAt: t0}}, got)
 	})
 }

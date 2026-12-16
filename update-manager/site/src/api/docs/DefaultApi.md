@@ -33,6 +33,8 @@ const request: DefaultApiCreateUpdateConfigRequest = {
   
   UpdateConfig: {
     entity_id: "entity_id_example",
+    hold: true,
+    min_age: "none",
     refresh_cadence: "1m",
   },
 };
@@ -378,6 +380,7 @@ const apiInstance = new DefaultApi(configuration);
 const request: DefaultApiUpdateSettingsRequest = {
   
   Settings: {
+    default_min_age: "none",
     default_refresh_cadence: "1m",
   },
 };
@@ -435,6 +438,8 @@ const request: DefaultApiUpdateUpdateConfigRequest = {
   entity_id: "entity_id_example",
   
   UpdateConfigInput: {
+    hold: true,
+    min_age: "none",
     refresh_cadence: "1m",
   },
 };

@@ -35,6 +35,7 @@ func main() {
 
 	manager := updatemanager.NewManager(updatemanager.Config{
 		HomeAssistant: hass,
+		Store:         st,
 
 		MaintenanceDetails: updatemanager.MaintenanceDetails{
 			StartTime: time.Duration(12+5) * time.Hour,
@@ -47,10 +48,10 @@ func main() {
 		Store:         st,
 	})
 
-	server := api.NewServer(manager, st, func() {
+	server := api.NewServer(manager, st, scheduler, func() {
 		go scheduler.Run(context.Background())
 
-		if err := manager.Run(); err != nil {
+		if err := manager.Run(context.Background()); err != nil {
 			fmt.Println(err.Error())
 		}
 	})

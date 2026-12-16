@@ -18,9 +18,17 @@ export class UpdateConfigInput {
     */
     'schema'?: string;
     /**
-    * How often to check for updates
+    * Never install automatically
     */
-    'refresh_cadence': UpdateConfigInputRefreshCadenceEnum;
+    'hold': boolean;
+    /**
+    * Overrides the default; omit to use the default
+    */
+    'min_age'?: UpdateConfigInputMinAgeEnum;
+    /**
+    * Overrides the default; omit to use the default
+    */
+    'refresh_cadence'?: UpdateConfigInputRefreshCadenceEnum;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -32,6 +40,18 @@ export class UpdateConfigInput {
             "baseName": "$schema",
             "type": "string",
             "format": "uri"
+        },
+        {
+            "name": "hold",
+            "baseName": "hold",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "min_age",
+            "baseName": "min_age",
+            "type": "UpdateConfigInputMinAgeEnum",
+            "format": ""
         },
         {
             "name": "refresh_cadence",
@@ -48,6 +68,14 @@ export class UpdateConfigInput {
     }
 }
 
+export enum UpdateConfigInputMinAgeEnum {
+    None = 'none',
+    _6h = '6h',
+    _1d = '1d',
+    _3d = '3d',
+    _7d = '7d',
+    _14d = '14d'
+}
 export enum UpdateConfigInputRefreshCadenceEnum {
     _1m = '1m',
     _15m = '15m',

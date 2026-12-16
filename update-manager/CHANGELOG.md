@@ -1,6 +1,9 @@
+# v0.1.21
+ * [`698740f5`](https://github.com/lucaspopp0/hass-updatemanager/commit/698740f5) Install eligible updates automatically, respecting soak and hold (#60)
+
+
 # v0.1.20
  * [`0fe0befc`](https://github.com/lucaspopp0/hass-updatemanager/commit/0fe0befc) Add update check scheduler (design and implementation) (#55)
-
 
 # v0.1.19
  * [`69b1346e`](https://github.com/lucaspopp0/hass-updatemanager/commit/69b1346e) Drop deprecated armv7 and i386 arches (#59)

@@ -14,12 +14,20 @@ const (
 )
 
 type handlers struct {
-	store store.Store
+	store    store.Store
+	notifier Notifier
+}
+
+func (h *handlers) notify() {
+	if h.notifier != nil {
+		h.notifier.Notify()
+	}
 }
 
 // Register adds all Update Config endpoints to the API.
-func Register(api huma.API, s store.Store) {
-	h := &handlers{store: s}
+// notifier may be nil.
+func Register(api huma.API, s store.Store, notifier Notifier) {
+	h := &handlers{store: s, notifier: notifier}
 
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,

@@ -8,6 +8,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/autoinstall"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 	mock "github.com/stretchr/testify/mock"
 )
@@ -103,6 +104,68 @@ func (_c *MockManager_CheckForUpdates_Call) RunAndReturn(run func() ([]homeassis
 	return _c
 }
 
+// ListUpdateStatuses provides a mock function for the type MockManager
+func (_mock *MockManager) ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateStatus, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListUpdateStatuses")
+	}
+
+	var r0 []autoinstall.UpdateStatus
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]autoinstall.UpdateStatus, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []autoinstall.UpdateStatus); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]autoinstall.UpdateStatus)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockManager_ListUpdateStatuses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListUpdateStatuses'
+type MockManager_ListUpdateStatuses_Call struct {
+	*mock.Call
+}
+
+// ListUpdateStatuses is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockManager_Expecter) ListUpdateStatuses(ctx any) *MockManager_ListUpdateStatuses_Call {
+	return &MockManager_ListUpdateStatuses_Call{Call: _e.mock.On("ListUpdateStatuses", ctx)}
+}
+
+func (_c *MockManager_ListUpdateStatuses_Call) Run(run func(ctx context.Context)) *MockManager_ListUpdateStatuses_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockManager_ListUpdateStatuses_Call) Return(updateStatuss []autoinstall.UpdateStatus, err error) *MockManager_ListUpdateStatuses_Call {
+	_c.Call.Return(updateStatuss, err)
+	return _c
+}
+
+func (_c *MockManager_ListUpdateStatuses_Call) RunAndReturn(run func(ctx context.Context) ([]autoinstall.UpdateStatus, error)) *MockManager_ListUpdateStatuses_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListUpdates provides a mock function for the type MockManager
 func (_mock *MockManager) ListUpdates() ([]homeassistant.UpdateEntity, error) {
 	ret := _mock.Called()
@@ -159,16 +222,16 @@ func (_c *MockManager_ListUpdates_Call) RunAndReturn(run func() ([]homeassistant
 }
 
 // Run provides a mock function for the type MockManager
-func (_mock *MockManager) Run() error {
-	ret := _mock.Called()
+func (_mock *MockManager) Run(ctx context.Context) error {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
 		panic("no return value specified for Run")
 	}
 
 	var r0 error
-	if returnFunc, ok := ret.Get(0).(func() error); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) error); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -181,13 +244,20 @@ type MockManager_Run_Call struct {
 }
 
 // Run is a helper method to define mock.On call
-func (_e *MockManager_Expecter) Run() *MockManager_Run_Call {
-	return &MockManager_Run_Call{Call: _e.mock.On("Run")}
+//   - ctx context.Context
+func (_e *MockManager_Expecter) Run(ctx any) *MockManager_Run_Call {
+	return &MockManager_Run_Call{Call: _e.mock.On("Run", ctx)}
 }
 
-func (_c *MockManager_Run_Call) Run(run func()) *MockManager_Run_Call {
+func (_c *MockManager_Run_Call) Run(run func(ctx context.Context)) *MockManager_Run_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
@@ -197,7 +267,7 @@ func (_c *MockManager_Run_Call) Return(err error) *MockManager_Run_Call {
 	return _c
 }
 
-func (_c *MockManager_Run_Call) RunAndReturn(run func() error) *MockManager_Run_Call {
+func (_c *MockManager_Run_Call) RunAndReturn(run func(ctx context.Context) error) *MockManager_Run_Call {
 	_c.Call.Return(run)
 	return _c
 }

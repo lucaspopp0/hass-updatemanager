@@ -1,16 +1,20 @@
 import * as React from "react"
 import type { HeadFC, PageProps } from "gatsby"
-import { Badge, Button, Callout, Dialog, Flex, Heading, IconButton, Select, Table, Text } from "@radix-ui/themes"
+import { Badge, Button, Callout, Dialog, Flex, Heading, IconButton, Select, Switch, Table, Text } from "@radix-ui/themes"
 import { Pencil1Icon } from "@radix-ui/react-icons"
 
 import {
   Cadence,
   CADENCES,
-  getDefaultCadence,
-  listOverrides,
+  Defaults,
+  EntityConfig,
+  getDefaults,
+  listConfigs,
   listUpdates,
-  setDefaultCadence,
-  setOverride,
+  MinAge,
+  MIN_AGES,
+  saveConfig,
+  setDefaults,
   Update,
 } from "../apiClient"
 
@@ -28,6 +32,57 @@ const CADENCE_LABELS: Record<Cadence, string> = {
   "7d": "every 7 days",
 }
 
+const MIN_AGE_LABELS: Record<MinAge, string> = {
+  none: "install right away",
+  "6h": "wait 6 hours",
+  "1d": "wait 1 day",
+  "3d": "wait 3 days",
+  "7d": "wait 7 days",
+  "14d": "wait 14 days",
+}
+
+function MinAgeItems() {
+  return (
+    <>
+      {MIN_AGES.map(m => (
+        <Select.Item key={m} value={m}>
+          {m} ({MIN_AGE_LABELS[m]})
+        </Select.Item>
+      ))}
+    </>
+  )
+}
+
+// "2d 4h", "5h 10m", "12m"
+function formatRemaining(ms: number): string {
+  const minutes = Math.max(1, Math.ceil(ms / 60000))
+  const days = Math.floor(minutes / 1440)
+  const hours = Math.floor((minutes % 1440) / 60)
+
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes % 60}m`
+  return `${minutes}m`
+}
+
+function AutoInstallCell({ update }: { update: Update }) {
+  switch (update.autoInstall) {
+    case "held":
+      return <Badge color="orange">Held</Badge>
+    case "eligible":
+      return <Badge color="green">Installs in the next maintenance window</Badge>
+    case "waiting":
+      return (
+        <Badge color="gray">
+          {update.eligibleAt
+            ? `Eligible in ${formatRemaining(update.eligibleAt.getTime() - Date.now())}`
+            : "Waiting to be seen"}
+        </Badge>
+      )
+    default:
+      return null
+  }
+}
+
 function CadenceItems() {
   return (
     <>
@@ -42,21 +97,25 @@ function CadenceItems() {
 
 type EditDialogProps = {
   update: Update | null
-  override: Cadence | undefined
-  defaultCadence: Cadence
+  config: EntityConfig | undefined
+  defaults: Defaults
   onClose: () => void
   onSaved: () => void
 }
 
-const EditDialog: React.FC<EditDialogProps> = ({ update, override, defaultCadence, onClose, onSaved }) => {
-  const [value, setValue] = React.useState<string>(USE_DEFAULT)
+const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClose, onSaved }) => {
+  const [cadence, setCadence] = React.useState<string>(USE_DEFAULT)
+  const [minAge, setMinAge] = React.useState<string>(USE_DEFAULT)
+  const [hold, setHold] = React.useState(false)
   const [saving, setSaving] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
-    setValue(override ?? USE_DEFAULT)
+    setCadence(config?.cadence ?? USE_DEFAULT)
+    setMinAge(config?.minAge ?? USE_DEFAULT)
+    setHold(config?.hold ?? false)
     setError(null)
-  }, [update, override])
+  }, [update, config])
 
   const save = async () => {
     if (!update) return
@@ -65,7 +124,15 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, override, defaultCadenc
     setError(null)
 
     try {
-      await setOverride(update.entityId, value === USE_DEFAULT ? null : (value as Cadence), override !== undefined)
+      await saveConfig(
+        update.entityId,
+        {
+          cadence: cadence === USE_DEFAULT ? undefined : (cadence as Cadence),
+          minAge: minAge === USE_DEFAULT ? undefined : (minAge as MinAge),
+          hold,
+        },
+        config !== undefined,
+      )
       onSaved()
       onClose()
     } catch (err) {
@@ -78,19 +145,50 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, override, defaultCadenc
   return (
     <Dialog.Root open={update !== null} onOpenChange={open => !open && onClose()}>
       <Dialog.Content maxWidth="420px">
-        <Dialog.Title>Check frequency</Dialog.Title>
+        <Dialog.Title>{update?.name || update?.entityId}</Dialog.Title>
         <Dialog.Description size="2" mb="4">
-          How often to check {update?.name || update?.entityId} for updates.
+          How often to check for updates, and when to install them automatically.
         </Dialog.Description>
 
-        <Select.Root value={value} onValueChange={setValue}>
-          <Select.Trigger aria-label="Check frequency" style={{ width: "100%" }} />
-          <Select.Content>
-            <Select.Item value={USE_DEFAULT}>Use default ({defaultCadence})</Select.Item>
-            <Select.Separator />
-            <CadenceItems />
-          </Select.Content>
-        </Select.Root>
+        <Flex direction="column" gap="4">
+          <Flex direction="column" gap="1">
+            <Text as="label" size="2" weight="medium" id="edit-cadence-label">
+              Check frequency
+            </Text>
+            <Select.Root value={cadence} onValueChange={setCadence}>
+              <Select.Trigger aria-labelledby="edit-cadence-label" style={{ width: "100%" }} />
+              <Select.Content>
+                <Select.Item value={USE_DEFAULT}>Use default ({defaults.cadence})</Select.Item>
+                <Select.Separator />
+                <CadenceItems />
+              </Select.Content>
+            </Select.Root>
+          </Flex>
+
+          <Flex direction="column" gap="1">
+            <Text as="label" size="2" weight="medium" id="edit-min-age-label">
+              Wait before installing
+            </Text>
+            <Select.Root value={minAge} onValueChange={setMinAge}>
+              <Select.Trigger aria-labelledby="edit-min-age-label" style={{ width: "100%" }} />
+              <Select.Content>
+                <Select.Item value={USE_DEFAULT}>Use default ({defaults.minAge})</Select.Item>
+                <Select.Separator />
+                <MinAgeItems />
+              </Select.Content>
+            </Select.Root>
+            <Text size="1" color="gray">
+              A version is installed once it has been available this long. A newer release restarts the wait.
+            </Text>
+          </Flex>
+
+          <Text as="label" size="2">
+            <Flex gap="2" align="center">
+              <Switch checked={hold} onCheckedChange={setHold} aria-label="Never install automatically" />
+              Never install automatically
+            </Flex>
+          </Text>
+        </Flex>
 
         {error && (
           <Callout.Root color="red" mt="3" size="1">
@@ -115,8 +213,8 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, override, defaultCadenc
 
 type Data = {
   updates: Update[]
-  overrides: Record<string, Cadence>
-  defaultCadence: Cadence
+  configs: Record<string, EntityConfig>
+  defaults: Defaults
 }
 
 const IndexPage: React.FC<PageProps> = () => {
@@ -126,19 +224,20 @@ const IndexPage: React.FC<PageProps> = () => {
   const [defaultError, setDefaultError] = React.useState<string | null>(null)
 
   const load = React.useCallback(() => {
-    Promise.all([listUpdates(), listOverrides(), getDefaultCadence()])
-      .then(([updates, overrides, defaultCadence]) => setData({ updates, overrides, defaultCadence }))
+    Promise.all([listUpdates(), listConfigs(), getDefaults()])
+      .then(([updates, configs, defaults]) => setData({ updates, configs, defaults }))
       .catch(err => setError(String(err)))
   }, [])
 
   React.useEffect(load, [load])
 
-  const changeDefault = async (cadence: Cadence) => {
+  const changeDefaults = async (defaults: Defaults) => {
     setDefaultError(null)
 
     try {
-      await setDefaultCadence(cadence)
-      setData(d => (d ? { ...d, defaultCadence: cadence } : d))
+      await setDefaults(defaults)
+      setData(d => (d ? { ...d, defaults } : d))
+      load()
     } catch (err) {
       setDefaultError(String(err))
     }
@@ -155,10 +254,25 @@ const IndexPage: React.FC<PageProps> = () => {
             <Text as="label" size="2" id="default-cadence-label">
               Default check frequency
             </Text>
-            <Select.Root value={data.defaultCadence} onValueChange={v => changeDefault(v as Cadence)}>
+            <Select.Root
+              value={data.defaults.cadence}
+              onValueChange={v => changeDefaults({ ...data.defaults, cadence: v as Cadence })}
+            >
               <Select.Trigger aria-labelledby="default-cadence-label" />
               <Select.Content>
                 <CadenceItems />
+              </Select.Content>
+            </Select.Root>
+            <Text as="label" size="2" id="default-min-age-label" ml="4">
+              Default wait before installing
+            </Text>
+            <Select.Root
+              value={data.defaults.minAge}
+              onValueChange={v => changeDefaults({ ...data.defaults, minAge: v as MinAge })}
+            >
+              <Select.Trigger aria-labelledby="default-min-age-label" />
+              <Select.Content>
+                <MinAgeItems />
               </Select.Content>
             </Select.Root>
             {defaultError && <Text color="red">Failed to save: {defaultError}</Text>}
@@ -173,12 +287,14 @@ const IndexPage: React.FC<PageProps> = () => {
                   <Table.ColumnHeaderCell>Installed</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell>Latest</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell>Checks</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Auto-install</Table.ColumnHeaderCell>
                   <Table.ColumnHeaderCell />
                 </Table.Row>
               </Table.Header>
               <Table.Body>
                 {data.updates.map(u => {
-                  const override = data.overrides[u.entityId]
+                  const config = data.configs[u.entityId]
+                  const override = config?.cadence
 
                   return (
                     <Table.Row key={u.entityId}>
@@ -193,17 +309,20 @@ const IndexPage: React.FC<PageProps> = () => {
                         )}
                       </Table.Cell>
                       <Table.Cell>
-                        {CADENCE_LABELS[override ?? data.defaultCadence]}
+                        {CADENCE_LABELS[override ?? data.defaults.cadence]}
                         {override === undefined && (
                           <Text color="gray" ml="1">
                             (default)
                           </Text>
                         )}
                       </Table.Cell>
+                      <Table.Cell>
+                        <AutoInstallCell update={u} />
+                      </Table.Cell>
                       <Table.Cell justify="end">
                         <IconButton
                           variant="ghost"
-                          aria-label={`Edit check frequency for ${u.name || u.entityId}`}
+                          aria-label={`Edit settings for ${u.name || u.entityId}`}
                           onClick={() => setEditing(u)}
                         >
                           <Pencil1Icon />
@@ -218,8 +337,8 @@ const IndexPage: React.FC<PageProps> = () => {
 
           <EditDialog
             update={editing}
-            override={editing ? data.overrides[editing.entityId] : undefined}
-            defaultCadence={data.defaultCadence}
+            config={editing ? data.configs[editing.entityId] : undefined}
+            defaults={data.defaults}
             onClose={() => setEditing(null)}
             onSaved={load}
           />

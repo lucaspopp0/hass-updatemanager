@@ -56,7 +56,7 @@ func (s *SQLite) Close() error {
 }
 
 func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, refresh_cadence FROM update_configs ORDER BY entity_id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, refresh_cadence, COALESCE(min_age, ''), hold FROM update_configs ORDER BY entity_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) 
 
 	for rows.Next() {
 		var c UpdateConfig
-		if err := rows.Scan(&c.EntityID, &c.RefreshCadence); err != nil {
+		if err := rows.Scan(&c.EntityID, &c.RefreshCadence, &c.MinAge, &c.Hold); err != nil {
 			return nil, err
 		}
 
@@ -79,7 +79,7 @@ func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) 
 func (s *SQLite) GetUpdateConfig(ctx context.Context, entityID string) (*UpdateConfig, error) {
 	c := UpdateConfig{EntityID: entityID}
 
-	err := s.db.QueryRowContext(ctx, `SELECT refresh_cadence FROM update_configs WHERE entity_id = ?`, entityID).Scan(&c.RefreshCadence)
+	err := s.db.QueryRowContext(ctx, `SELECT refresh_cadence, COALESCE(min_age, ''), hold FROM update_configs WHERE entity_id = ?`, entityID).Scan(&c.RefreshCadence, &c.MinAge, &c.Hold)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrUpdateConfigNotFound
 	}
@@ -92,7 +92,7 @@ func (s *SQLite) GetUpdateConfig(ctx context.Context, entityID string) (*UpdateC
 }
 
 func (s *SQLite) CreateUpdateConfig(ctx context.Context, cfg UpdateConfig) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO update_configs (entity_id, refresh_cadence) VALUES (?, ?)`, cfg.EntityID, cfg.RefreshCadence)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO update_configs (entity_id, refresh_cadence, min_age, hold) VALUES (?, ?, NULLIF(?, ''), ?)`, cfg.EntityID, cfg.RefreshCadence, cfg.MinAge, cfg.Hold)
 
 	var sqlErr *sqlite.Error
 	if errors.As(err, &sqlErr) && sqlErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
@@ -103,7 +103,7 @@ func (s *SQLite) CreateUpdateConfig(ctx context.Context, cfg UpdateConfig) error
 }
 
 func (s *SQLite) UpdateUpdateConfig(ctx context.Context, cfg UpdateConfig) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE update_configs SET refresh_cadence = ? WHERE entity_id = ?`, cfg.RefreshCadence, cfg.EntityID)
+	res, err := s.db.ExecContext(ctx, `UPDATE update_configs SET refresh_cadence = ?, min_age = NULLIF(?, ''), hold = ? WHERE entity_id = ?`, cfg.RefreshCadence, cfg.MinAge, cfg.Hold, cfg.EntityID)
 
 	return requireAffected(res, err)
 }
@@ -150,6 +150,100 @@ func (s *SQLite) SetDefaultRefreshCadence(ctx context.Context, cadence string) e
 		defaultRefreshCadenceKey, cadence)
 
 	return err
+}
+
+const (
+	defaultMinAgeKey      = "default_min_age"
+	sightingsSeededKey    = "sightings_seeded"
+	sightingsSeedTimeUnix = 0
+)
+
+func (s *SQLite) GetDefaultMinAge(ctx context.Context) (string, error) {
+	var v string
+
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, defaultMinAgeKey).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DefaultMinAge, nil
+	}
+
+	return v, err
+}
+
+func (s *SQLite) SetDefaultMinAge(ctx context.Context, minAge string) error {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		defaultMinAgeKey, minAge)
+
+	return err
+}
+
+func (s *SQLite) RecordVersionSightings(ctx context.Context, now time.Time, sightings []VersionSighting) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	var seeded string
+
+	err = tx.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, sightingsSeededKey).Scan(&seeded)
+	first := errors.Is(err, sql.ErrNoRows)
+
+	if err != nil && !first {
+		return err
+	}
+
+	stamp := now
+	if first {
+		stamp = time.Unix(sightingsSeedTimeUnix, 0)
+	}
+
+	for _, v := range sightings {
+		_, err := tx.ExecContext(ctx,
+			`INSERT OR IGNORE INTO updateable_versions (entity_id, version, first_seen_at) VALUES (?, ?, ?)`,
+			v.EntityID, v.Version, stamp.UTC().Format(time.RFC3339))
+		if err != nil {
+			return err
+		}
+	}
+
+	if first {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO settings (key, value) VALUES (?, '1')`, sightingsSeededKey); err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
+func (s *SQLite) ListVersionSightings(ctx context.Context) ([]VersionSighting, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, version, first_seen_at FROM updateable_versions ORDER BY entity_id, version`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []VersionSighting{}
+
+	for rows.Next() {
+		var (
+			v  VersionSighting
+			at string
+		)
+
+		if err := rows.Scan(&v.EntityID, &v.Version, &at); err != nil {
+			return nil, err
+		}
+
+		v.FirstSeenAt, err = time.Parse(time.RFC3339, at)
+		if err != nil {
+			return nil, fmt.Errorf("parse first_seen_at for %q: %w", v.EntityID, err)
+		}
+
+		out = append(out, v)
+	}
+
+	return out, rows.Err()
 }
 
 func (s *SQLite) ListUpdateChecks(ctx context.Context) ([]UpdateCheck, error) {
