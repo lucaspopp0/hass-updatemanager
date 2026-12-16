@@ -5,21 +5,32 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/autoinstall"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
+	"github.com/lucaspopp0/hass-update-manager/update-manager/store"
 	"golang.org/x/sync/errgroup"
 )
 
 type Manager interface {
-	Run() error
+	// Run checks for updates every minute until ctx ends and installs the
+	// eligible ones during the maintenance window. Transient errors are
+	// logged, never returned.
+	Run(ctx context.Context) error
 	CheckForUpdates() ([]homeassistant.UpdateEntity, error)
 
 	// ListUpdates returns every update entity, including those with no update
 	// available.
 	ListUpdates() ([]homeassistant.UpdateEntity, error)
+
+	// ListUpdateStatuses returns every update entity with its automatic
+	// installation state.
+	ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateStatus, error)
 }
 
 type Config struct {
 	HomeAssistant homeassistant.API
+	Store         store.Store
+	Clock         Clock
 
 	MaintenanceDetails MaintenanceDetails
 }
@@ -29,14 +40,32 @@ type MaintenanceDetails struct {
 	Duration  time.Duration
 }
 
+const (
+	pollInterval = time.Minute
+
+	// installRetryDelay is the wait after a failed install before trying again
+	// inside the maintenance window.
+	installRetryDelay = 15 * time.Minute
+
+	// restartSettleDelay gives Home Assistant time to go down after a restart
+	// request before polling again.
+	restartSettleDelay = 5 * time.Minute
+)
+
 type manager struct {
 	Config
 
 	// A tracker for the number of available updates
 	availableUpdates int
+
+	retryInstallAt time.Time
 }
 
 func NewManager(cfg Config) Manager {
+	if cfg.Clock == nil {
+		cfg.Clock = NewClock()
+	}
+
 	return &manager{
 		Config: cfg,
 
@@ -44,49 +73,111 @@ func NewManager(cfg Config) Manager {
 	}
 }
 
-func (m *manager) Run() error {
+func (m *manager) Run(ctx context.Context) error {
 	for {
-		updates, err := m.CheckForUpdates()
-		if err != nil {
-			return err
+		delay := pollInterval
+		if m.tick(ctx) {
+			delay = restartSettleDelay
 		}
 
-		availableUpdates := len(updates)
-		if availableUpdates != m.availableUpdates {
-			err = m.HomeAssistant.PostState(
-				homeassistant.EntityState[map[string]any]{
-					EntityID: "sensor.updatemanager_available_updates",
-					State:    fmt.Sprintf("%d", len(updates)),
-					Attributes: map[string]any{
-						"unit_of_measurement": "updates",
-						"friendly_name":       "Available Updates",
-					},
-				},
-			)
-
-			if err != nil {
-				return err
-			}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-m.Clock.After(delay):
 		}
-
-		if m.canMaintenance() && len(updates) > 0 {
-			fmt.Printf("%v updates available. Installing now...\n", len(updates))
-
-			err = m.installUpdates(updates)
-			if err != nil {
-				return err
-			}
-
-			fmt.Println("Restarting...")
-			return m.HomeAssistant.Restart()
-		}
-
-		time.Sleep(time.Minute)
 	}
+}
+
+// tick runs one pass and reports whether it installed updates and restarted
+// Home Assistant.
+func (m *manager) tick(ctx context.Context) bool {
+	statuses, err := m.ListUpdateStatuses(ctx)
+	if err != nil {
+		fmt.Printf("update manager: %v\n", err)
+		return false
+	}
+
+	available := 0
+	eligible := []homeassistant.UpdateEntity{}
+
+	for _, s := range statuses {
+		if s.Gate == autoinstall.GateNone {
+			continue
+		}
+
+		available++
+
+		if s.Gate == autoinstall.GateEligible && !s.Attributes.InProgress {
+			eligible = append(eligible, s.UpdateEntity)
+		}
+	}
+
+	if available != m.availableUpdates {
+		err = m.HomeAssistant.PostState(
+			homeassistant.EntityState[map[string]any]{
+				EntityID: "sensor.updatemanager_available_updates",
+				State:    fmt.Sprintf("%d", available),
+				Attributes: map[string]any{
+					"unit_of_measurement": "updates",
+					"friendly_name":       "Available Updates",
+				},
+			},
+		)
+		if err != nil {
+			fmt.Printf("update manager: post sensor: %v\n", err)
+		} else {
+			m.availableUpdates = available
+		}
+	}
+
+	if len(eligible) == 0 || !m.canMaintenance() || m.Clock.Now().Before(m.retryInstallAt) {
+		return false
+	}
+
+	fmt.Printf("%v updates eligible. Installing now...\n", len(eligible))
+
+	if err := m.installUpdates(eligible); err != nil {
+		fmt.Printf("update manager: install: %v\n", err)
+		m.retryInstallAt = m.Clock.Now().Add(installRetryDelay)
+		return false
+	}
+
+	fmt.Println("Restarting...")
+
+	if err := m.HomeAssistant.Restart(); err != nil {
+		fmt.Printf("update manager: restart: %v\n", err)
+		return false
+	}
+
+	return true
 }
 
 func (m *manager) ListUpdates() ([]homeassistant.UpdateEntity, error) {
 	return m.HomeAssistant.ListUpdates()
+}
+
+func (m *manager) ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateStatus, error) {
+	updates, err := m.HomeAssistant.ListUpdates()
+	if err != nil {
+		return nil, err
+	}
+
+	configs, err := m.Store.ListUpdateConfigs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list update configs: %w", err)
+	}
+
+	defaultMinAge, err := m.Store.GetDefaultMinAge(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get default min age: %w", err)
+	}
+
+	sightings, err := m.Store.ListVersionSightings(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list version sightings: %w", err)
+	}
+
+	return autoinstall.Evaluate(m.Clock.Now(), updates, configs, defaultMinAge, sightings), nil
 }
 
 func (m *manager) CheckForUpdates() ([]homeassistant.UpdateEntity, error) {
@@ -107,7 +198,7 @@ func (m *manager) CheckForUpdates() ([]homeassistant.UpdateEntity, error) {
 }
 
 func (m *manager) canMaintenance() bool {
-	now := time.Now()
+	now := m.Clock.Now()
 	nowTime := time.Hour*time.Duration(now.Hour()) +
 		time.Minute*time.Duration(now.Minute())
 

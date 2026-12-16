@@ -5,12 +5,15 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
 	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateables/mocks"
+	"github.com/lucaspopp0/hass-update-manager/update-manager/autoinstall"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 )
 
@@ -25,14 +28,19 @@ func newHarness(t *testing.T) *harness {
 func TestList(t *testing.T) {
 	t.Run("maps available updates", func(t *testing.T) {
 		h := newHarness(t)
-		h.MockLister.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{{
-			EntityID: "update.core",
-			State:    "on",
-			Attributes: homeassistant.UpdateAttributes{
-				FriendlyName:     "Core",
-				InstalledVersion: "1.0",
-				LatestVersion:    "1.1",
+		eligibleAt := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+		h.MockLister.EXPECT().ListUpdateStatuses(mock.Anything).Return([]autoinstall.UpdateStatus{{
+			UpdateEntity: homeassistant.UpdateEntity{
+				EntityID: "update.core",
+				State:    "on",
+				Attributes: homeassistant.UpdateAttributes{
+					FriendlyName:     "Core",
+					InstalledVersion: "1.0",
+					LatestVersion:    "1.1",
+				},
 			},
+			Gate:       autoinstall.GateWaiting,
+			EligibleAt: &eligibleAt,
 		}}, nil)
 
 		_, api := humatest.New(t)
@@ -49,12 +57,14 @@ func TestList(t *testing.T) {
 			InstalledVersion: "1.0",
 			LatestVersion:    "1.1",
 			UpdateAvailable:  true,
+			AutoInstall:      AutoInstall(autoinstall.GateWaiting),
+			EligibleAt:       &eligibleAt,
 		}}, body.Updates)
 	})
 
 	t.Run("returns bad gateway when the check fails", func(t *testing.T) {
 		h := newHarness(t)
-		h.MockLister.EXPECT().ListUpdates().Return(nil, errors.New("boom"))
+		h.MockLister.EXPECT().ListUpdateStatuses(mock.Anything).Return(nil, errors.New("boom"))
 
 		_, api := humatest.New(t)
 		Register(api, h.MockLister)

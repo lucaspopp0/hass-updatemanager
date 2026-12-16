@@ -22,9 +22,17 @@ export class UpdateConfig {
     */
     'entity_id': string;
     /**
-    * How often to check for updates
+    * Never install automatically
     */
-    'refresh_cadence': UpdateConfigRefreshCadenceEnum;
+    'hold': boolean;
+    /**
+    * Overrides the default; omit to use the default
+    */
+    'min_age'?: UpdateConfigMinAgeEnum;
+    /**
+    * Overrides the default; omit to use the default
+    */
+    'refresh_cadence'?: UpdateConfigRefreshCadenceEnum;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -44,6 +52,18 @@ export class UpdateConfig {
             "format": ""
         },
         {
+            "name": "hold",
+            "baseName": "hold",
+            "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "min_age",
+            "baseName": "min_age",
+            "type": "UpdateConfigMinAgeEnum",
+            "format": ""
+        },
+        {
             "name": "refresh_cadence",
             "baseName": "refresh_cadence",
             "type": "UpdateConfigRefreshCadenceEnum",
@@ -58,6 +78,14 @@ export class UpdateConfig {
     }
 }
 
+export enum UpdateConfigMinAgeEnum {
+    None = 'none',
+    _6h = '6h',
+    _1d = '1d',
+    _3d = '3d',
+    _7d = '7d',
+    _14d = '14d'
+}
 export enum UpdateConfigRefreshCadenceEnum {
     _1m = '1m',
     _15m = '15m',

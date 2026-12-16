@@ -126,6 +126,16 @@ components:
           format: uri
           readOnly: true
           type: string
+        default_min_age:
+          description: Soak for entities without their own
+          enum:
+            - none
+            - 6h
+            - 1d
+            - 3d
+            - 7d
+            - 14d
+          type: string
         default_refresh_cadence:
           description: Cadence for entities without an update config
           enum:
@@ -141,10 +151,23 @@ components:
           type: string
       required:
         - default_refresh_cadence
+        - default_min_age
       type: object
     Update:
       additionalProperties: false
       properties:
+        autoInstall:
+          description: 'none: no update; eligible: installs in the next maintenance window; waiting: the latest version has not soaked long enough; held: automatic installation is switched off'
+          enum:
+            - none
+            - eligible
+            - waiting
+            - held
+          type: string
+        eligibleAt:
+          description: When a waiting update becomes eligible; absent until the version has been seen
+          format: date-time
+          type: string
         entityId:
           description: Home Assistant update entity
           type: string
@@ -162,6 +185,7 @@ components:
         - installedVersion
         - latestVersion
         - updateAvailable
+        - autoInstall
       type: object
     UpdateConfig:
       additionalProperties: false
@@ -178,8 +202,21 @@ components:
           examples:
             - update.home_assistant_core_update
           type: string
+        hold:
+          description: Never install automatically
+          type: boolean
+        min_age:
+          description: Overrides the default; omit to use the default
+          enum:
+            - none
+            - 6h
+            - 1d
+            - 3d
+            - 7d
+            - 14d
+          type: string
         refresh_cadence:
-          description: How often to check for updates
+          description: Overrides the default; omit to use the default
           enum:
             - 1m
             - 15m
@@ -193,7 +230,7 @@ components:
           type: string
       required:
         - entity_id
-        - refresh_cadence
+        - hold
       type: object
     UpdateConfigInput:
       additionalProperties: false
@@ -205,8 +242,21 @@ components:
           format: uri
           readOnly: true
           type: string
+        hold:
+          description: Never install automatically
+          type: boolean
+        min_age:
+          description: Overrides the default; omit to use the default
+          enum:
+            - none
+            - 6h
+            - 1d
+            - 3d
+            - 7d
+            - 14d
+          type: string
         refresh_cadence:
-          description: How often to check for updates
+          description: Overrides the default; omit to use the default
           enum:
             - 1m
             - 15m
@@ -219,7 +269,7 @@ components:
             - 7d
           type: string
       required:
-        - refresh_cadence
+        - hold
       type: object
 info:
   title: Update Manager

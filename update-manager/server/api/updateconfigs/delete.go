@@ -7,5 +7,7 @@ func (h *handlers) del(ctx context.Context, in *EntityPath) (*struct{}, error) {
 		return nil, mapErr(err)
 	}
 
+	h.notify()
+
 	return nil, nil
 }

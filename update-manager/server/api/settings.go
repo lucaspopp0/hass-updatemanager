@@ -7,5 +7,5 @@ import (
 )
 
 func (s *server) RegisterSettings(api huma.API) {
-	settings.Register(api, s.store)
+	settings.Register(api, s.store, s.notifier)
 }

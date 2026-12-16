@@ -14,6 +14,11 @@ export type { Update, UpdateConfig }
 export const CADENCES = ["1m", "15m", "30m", "1h", "3h", "6h", "1d", "2d", "7d"] as const
 export type Cadence = (typeof CADENCES)[number]
 
+// How long a version must have been available before it is installed
+// automatically (matches the OpenAPI enum)
+export const MIN_AGES = ["none", "6h", "1d", "3d", "7d", "14d"] as const
+export type MinAge = (typeof MIN_AGES)[number]
+
 // Defined by Gatsby's webpack config; the placeholder is swapped for the Home
 // Assistant ingress path when files are served (nothing for direct access).
 declare const __PATH_PREFIX__: string | undefined
@@ -42,46 +47,71 @@ export async function listUpdates(): Promise<Update[]> {
   return (await client().listUpdateables()).updates ?? []
 }
 
-// Per-entity overrides keyed by entity ID
-export async function listOverrides(): Promise<Record<string, Cadence>> {
+// Per-entity settings; a missing field means "use the default".
+export type EntityConfig = {
+  cadence?: Cadence
+  minAge?: MinAge
+  hold: boolean
+}
+
+// Per-entity configs keyed by entity ID
+export async function listConfigs(): Promise<Record<string, EntityConfig>> {
   const res = await client().listUpdateConfigs()
-  const overrides: Record<string, Cadence> = {}
+  const configs: Record<string, EntityConfig> = {}
   for (const c of res.update_configs ?? []) {
-    overrides[c.entity_id] = c.refresh_cadence as Cadence
+    configs[c.entity_id] = {
+      cadence: c.refresh_cadence as Cadence | undefined,
+      minAge: c.min_age as MinAge | undefined,
+      hold: c.hold,
+    }
   }
 
-  return overrides
+  return configs
 }
 
-export async function getDefaultCadence(): Promise<Cadence> {
-  return (await client().getSettings()).default_refresh_cadence as Cadence
+export type Defaults = {
+  cadence: Cadence
+  minAge: MinAge
 }
 
-export async function setDefaultCadence(cadence: Cadence): Promise<void> {
+export async function getDefaults(): Promise<Defaults> {
+  const s = await client().getSettings()
+  return { cadence: s.default_refresh_cadence as Cadence, minAge: s.default_min_age as MinAge }
+}
+
+export async function setDefaults(defaults: Defaults): Promise<void> {
   const settings = new Settings()
-  settings.default_refresh_cadence = cadence as Settings["default_refresh_cadence"]
+  settings.default_refresh_cadence = defaults.cadence as Settings["default_refresh_cadence"]
+  settings.default_min_age = defaults.minAge as Settings["default_min_age"]
   await client().updateSettings(settings)
 }
 
-// Sets an entity's cadence override, or clears it when cadence is null.
-// `hadOverride` picks between create and update; the API has no upsert.
-export async function setOverride(entityId: string, cadence: Cadence | null, hadOverride: boolean): Promise<void> {
+// Saves an entity's config. A config that changes nothing (everything default,
+// not held) is deleted. `hadConfig` picks between create and update; the API
+// has no upsert.
+export async function saveConfig(entityId: string, config: EntityConfig, hadConfig: boolean): Promise<void> {
   const c = client()
 
-  if (cadence === null) {
-    if (hadOverride) {
+  if (config.cadence === undefined && config.minAge === undefined && !config.hold) {
+    if (hadConfig) {
       await c.deleteUpdateConfig(entityId)
     }
     return
   }
 
-  if (hadOverride) {
-    await c.updateUpdateConfig(entityId, { refresh_cadence: cadence as UpdateConfigInput["refresh_cadence"] })
+  if (hadConfig) {
+    await c.updateUpdateConfig(entityId, {
+      refresh_cadence: config.cadence as UpdateConfigInput["refresh_cadence"],
+      min_age: config.minAge as UpdateConfigInput["min_age"],
+      hold: config.hold,
+    })
     return
   }
 
   const cfg = new UpdateConfig()
   cfg.entity_id = entityId
-  cfg.refresh_cadence = cadence as UpdateConfig["refresh_cadence"]
+  cfg.refresh_cadence = config.cadence as UpdateConfig["refresh_cadence"]
+  cfg.min_age = config.minAge as UpdateConfig["min_age"]
+  cfg.hold = config.hold
   await c.createUpdateConfig(cfg)
 }

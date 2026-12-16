@@ -6,6 +6,7 @@ package mocks
 
 import (
 	"context"
+	"time"
 
 	"github.com/lucaspopp0/hass-update-manager/update-manager/store"
 	mock "github.com/stretchr/testify/mock"
@@ -201,6 +202,66 @@ func (_c *MockStore_DeleteUpdateConfig_Call) Return(err error) *MockStore_Delete
 }
 
 func (_c *MockStore_DeleteUpdateConfig_Call) RunAndReturn(run func(ctx context.Context, entityID string) error) *MockStore_DeleteUpdateConfig_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// GetDefaultMinAge provides a mock function for the type MockStore
+func (_mock *MockStore) GetDefaultMinAge(ctx context.Context) (string, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetDefaultMinAge")
+	}
+
+	var r0 string
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) (string, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) string); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		r0 = ret.Get(0).(string)
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_GetDefaultMinAge_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GetDefaultMinAge'
+type MockStore_GetDefaultMinAge_Call struct {
+	*mock.Call
+}
+
+// GetDefaultMinAge is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockStore_Expecter) GetDefaultMinAge(ctx any) *MockStore_GetDefaultMinAge_Call {
+	return &MockStore_GetDefaultMinAge_Call{Call: _e.mock.On("GetDefaultMinAge", ctx)}
+}
+
+func (_c *MockStore_GetDefaultMinAge_Call) Run(run func(ctx context.Context)) *MockStore_GetDefaultMinAge_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_GetDefaultMinAge_Call) Return(s string, err error) *MockStore_GetDefaultMinAge_Call {
+	_c.Call.Return(s, err)
+	return _c
+}
+
+func (_c *MockStore_GetDefaultMinAge_Call) RunAndReturn(run func(ctx context.Context) (string, error)) *MockStore_GetDefaultMinAge_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -457,6 +518,68 @@ func (_c *MockStore_ListUpdateConfigs_Call) RunAndReturn(run func(ctx context.Co
 	return _c
 }
 
+// ListVersionSightings provides a mock function for the type MockStore
+func (_mock *MockStore) ListVersionSightings(ctx context.Context) ([]store.VersionSighting, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListVersionSightings")
+	}
+
+	var r0 []store.VersionSighting
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]store.VersionSighting, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []store.VersionSighting); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]store.VersionSighting)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ListVersionSightings_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListVersionSightings'
+type MockStore_ListVersionSightings_Call struct {
+	*mock.Call
+}
+
+// ListVersionSightings is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockStore_Expecter) ListVersionSightings(ctx any) *MockStore_ListVersionSightings_Call {
+	return &MockStore_ListVersionSightings_Call{Call: _e.mock.On("ListVersionSightings", ctx)}
+}
+
+func (_c *MockStore_ListVersionSightings_Call) Run(run func(ctx context.Context)) *MockStore_ListVersionSightings_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ListVersionSightings_Call) Return(versionSightings []store.VersionSighting, err error) *MockStore_ListVersionSightings_Call {
+	_c.Call.Return(versionSightings, err)
+	return _c
+}
+
+func (_c *MockStore_ListVersionSightings_Call) RunAndReturn(run func(ctx context.Context) ([]store.VersionSighting, error)) *MockStore_ListVersionSightings_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // RecordUpdateChecks provides a mock function for the type MockStore
 func (_mock *MockStore) RecordUpdateChecks(ctx context.Context, checks []store.UpdateCheck) error {
 	ret := _mock.Called(ctx, checks)
@@ -510,6 +633,126 @@ func (_c *MockStore_RecordUpdateChecks_Call) Return(err error) *MockStore_Record
 }
 
 func (_c *MockStore_RecordUpdateChecks_Call) RunAndReturn(run func(ctx context.Context, checks []store.UpdateCheck) error) *MockStore_RecordUpdateChecks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RecordVersionSightings provides a mock function for the type MockStore
+func (_mock *MockStore) RecordVersionSightings(ctx context.Context, now time.Time, sightings []store.VersionSighting) error {
+	ret := _mock.Called(ctx, now, sightings)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordVersionSightings")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, time.Time, []store.VersionSighting) error); ok {
+		r0 = returnFunc(ctx, now, sightings)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_RecordVersionSightings_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordVersionSightings'
+type MockStore_RecordVersionSightings_Call struct {
+	*mock.Call
+}
+
+// RecordVersionSightings is a helper method to define mock.On call
+//   - ctx context.Context
+//   - now time.Time
+//   - sightings []store.VersionSighting
+func (_e *MockStore_Expecter) RecordVersionSightings(ctx any, now any, sightings any) *MockStore_RecordVersionSightings_Call {
+	return &MockStore_RecordVersionSightings_Call{Call: _e.mock.On("RecordVersionSightings", ctx, now, sightings)}
+}
+
+func (_c *MockStore_RecordVersionSightings_Call) Run(run func(ctx context.Context, now time.Time, sightings []store.VersionSighting)) *MockStore_RecordVersionSightings_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 time.Time
+		if args[1] != nil {
+			arg1 = args[1].(time.Time)
+		}
+		var arg2 []store.VersionSighting
+		if args[2] != nil {
+			arg2 = args[2].([]store.VersionSighting)
+		}
+		run(
+			arg0,
+			arg1,
+			arg2,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_RecordVersionSightings_Call) Return(err error) *MockStore_RecordVersionSightings_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_RecordVersionSightings_Call) RunAndReturn(run func(ctx context.Context, now time.Time, sightings []store.VersionSighting) error) *MockStore_RecordVersionSightings_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// SetDefaultMinAge provides a mock function for the type MockStore
+func (_mock *MockStore) SetDefaultMinAge(ctx context.Context, minAge string) error {
+	ret := _mock.Called(ctx, minAge)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SetDefaultMinAge")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, minAge)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_SetDefaultMinAge_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'SetDefaultMinAge'
+type MockStore_SetDefaultMinAge_Call struct {
+	*mock.Call
+}
+
+// SetDefaultMinAge is a helper method to define mock.On call
+//   - ctx context.Context
+//   - minAge string
+func (_e *MockStore_Expecter) SetDefaultMinAge(ctx any, minAge any) *MockStore_SetDefaultMinAge_Call {
+	return &MockStore_SetDefaultMinAge_Call{Call: _e.mock.On("SetDefaultMinAge", ctx, minAge)}
+}
+
+func (_c *MockStore_SetDefaultMinAge_Call) Run(run func(ctx context.Context, minAge string)) *MockStore_SetDefaultMinAge_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_SetDefaultMinAge_Call) Return(err error) *MockStore_SetDefaultMinAge_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_SetDefaultMinAge_Call) RunAndReturn(run func(ctx context.Context, minAge string) error) *MockStore_SetDefaultMinAge_Call {
 	_c.Call.Return(run)
 	return _c
 }
