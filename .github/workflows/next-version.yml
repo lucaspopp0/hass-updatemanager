@@ -4,7 +4,7 @@ on:
   workflow_call:
     inputs:
       merge-sha:
-        description: "Commit to merge into release before computing, so the version matches a promotion that bumps and merges in one commit."
+        description: "Commit to compute the version from (the commit being promoted). Defaults to the triggering ref."
         type: string
         default: ''
     outputs:
@@ -46,20 +46,11 @@ jobs:
       -
         uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.merge-sha != '' && 'release' || '' }}
+          ref: ${{ inputs.merge-sha }}
           fetch-depth: 0
-      -
-        # The merge is only here so the commit count matches the real promotion;
-        # it's never pushed.
-        name: Merge into release
-        if: ${{ inputs.merge-sha != '' }}
-        env:
-          MERGE_SHA: ${{ inputs.merge-sha }}
-        run: |
-          git config user.name 'lucaspopp0-bot[bot]'
-          git config user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
-          git fetch origin "$MERGE_SHA"
-          git merge --no-ff "$MERGE_SHA" -m "Merge for version calculation"
+      # Versions are counted from the promoted main commit, where the release
+      # tags live, so the "[bot] vX" commits that only exist on release aren't
+      # counted again on every release.
       -
         name: Read version from config.yml
         id: config-version

@@ -1,8 +1,7 @@
 import * as React from "react"
 import type { HeadFC, PageProps } from "gatsby"
-import { Badge, Button, Callout, Dialog, Flex, Heading, IconButton, Select, Table, Text, Theme } from "@radix-ui/themes"
+import { Badge, Button, Callout, Dialog, Flex, Heading, IconButton, Select, Table, Text } from "@radix-ui/themes"
 import { Pencil1Icon } from "@radix-ui/react-icons"
-import "@radix-ui/themes/styles.css"
 
 import {
   Cadence,
@@ -146,89 +145,87 @@ const IndexPage: React.FC<PageProps> = () => {
   }
 
   return (
-    <Theme>
-      <main style={{ padding: 24 }}>
-        <Heading mb="4">Update Manager</Heading>
-        {error && <Text color="red">Failed to load updates: {error}</Text>}
-        {!error && data === null && <Text>Loading…</Text>}
-        {data && (
-          <>
-            <Flex align="center" gap="3" mb="4">
-              <Text as="label" size="2" id="default-cadence-label">
-                Default check frequency
-              </Text>
-              <Select.Root value={data.defaultCadence} onValueChange={v => changeDefault(v as Cadence)}>
-                <Select.Trigger aria-labelledby="default-cadence-label" />
-                <Select.Content>
-                  <CadenceItems />
-                </Select.Content>
-              </Select.Root>
-              {defaultError && <Text color="red">Failed to save: {defaultError}</Text>}
-            </Flex>
+    <main style={{ padding: 24 }}>
+      <Heading mb="4">Update Manager</Heading>
+      {error && <Text color="red">Failed to load updates: {error}</Text>}
+      {!error && data === null && <Text>Loading…</Text>}
+      {data && (
+        <>
+          <Flex align="center" gap="3" mb="4">
+            <Text as="label" size="2" id="default-cadence-label">
+              Default check frequency
+            </Text>
+            <Select.Root value={data.defaultCadence} onValueChange={v => changeDefault(v as Cadence)}>
+              <Select.Trigger aria-labelledby="default-cadence-label" />
+              <Select.Content>
+                <CadenceItems />
+              </Select.Content>
+            </Select.Root>
+            {defaultError && <Text color="red">Failed to save: {defaultError}</Text>}
+          </Flex>
 
-            {data.updates.length === 0 && <Text>No update entities found.</Text>}
-            {data.updates.length > 0 && (
-              <Table.Root>
-                <Table.Header>
-                  <Table.Row>
-                    <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>Installed</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>Latest</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell>Checks</Table.ColumnHeaderCell>
-                    <Table.ColumnHeaderCell />
-                  </Table.Row>
-                </Table.Header>
-                <Table.Body>
-                  {data.updates.map(u => {
-                    const override = data.overrides[u.entityId]
+          {data.updates.length === 0 && <Text>No update entities found.</Text>}
+          {data.updates.length > 0 && (
+            <Table.Root>
+              <Table.Header>
+                <Table.Row>
+                  <Table.ColumnHeaderCell>Name</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Installed</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Latest</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell>Checks</Table.ColumnHeaderCell>
+                  <Table.ColumnHeaderCell />
+                </Table.Row>
+              </Table.Header>
+              <Table.Body>
+                {data.updates.map(u => {
+                  const override = data.overrides[u.entityId]
 
-                    return (
-                      <Table.Row key={u.entityId}>
-                        <Table.RowHeaderCell>{u.name || u.entityId}</Table.RowHeaderCell>
-                        <Table.Cell>{u.installedVersion}</Table.Cell>
-                        <Table.Cell>
-                          {u.latestVersion}{" "}
-                          {u.updateAvailable && (
-                            <Badge color="blue" ml="1">
-                              Update available
-                            </Badge>
-                          )}
-                        </Table.Cell>
-                        <Table.Cell>
-                          {CADENCE_LABELS[override ?? data.defaultCadence]}
-                          {override === undefined && (
-                            <Text color="gray" ml="1">
-                              (default)
-                            </Text>
-                          )}
-                        </Table.Cell>
-                        <Table.Cell justify="end">
-                          <IconButton
-                            variant="ghost"
-                            aria-label={`Edit check frequency for ${u.name || u.entityId}`}
-                            onClick={() => setEditing(u)}
-                          >
-                            <Pencil1Icon />
-                          </IconButton>
-                        </Table.Cell>
-                      </Table.Row>
-                    )
-                  })}
-                </Table.Body>
-              </Table.Root>
-            )}
+                  return (
+                    <Table.Row key={u.entityId}>
+                      <Table.RowHeaderCell>{u.name || u.entityId}</Table.RowHeaderCell>
+                      <Table.Cell>{u.installedVersion}</Table.Cell>
+                      <Table.Cell>
+                        {u.latestVersion}{" "}
+                        {u.updateAvailable && (
+                          <Badge color="blue" ml="1">
+                            Update available
+                          </Badge>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell>
+                        {CADENCE_LABELS[override ?? data.defaultCadence]}
+                        {override === undefined && (
+                          <Text color="gray" ml="1">
+                            (default)
+                          </Text>
+                        )}
+                      </Table.Cell>
+                      <Table.Cell justify="end">
+                        <IconButton
+                          variant="ghost"
+                          aria-label={`Edit check frequency for ${u.name || u.entityId}`}
+                          onClick={() => setEditing(u)}
+                        >
+                          <Pencil1Icon />
+                        </IconButton>
+                      </Table.Cell>
+                    </Table.Row>
+                  )
+                })}
+              </Table.Body>
+            </Table.Root>
+          )}
 
-            <EditDialog
-              update={editing}
-              override={editing ? data.overrides[editing.entityId] : undefined}
-              defaultCadence={data.defaultCadence}
-              onClose={() => setEditing(null)}
-              onSaved={load}
-            />
-          </>
-        )}
-      </main>
-    </Theme>
+          <EditDialog
+            update={editing}
+            override={editing ? data.overrides[editing.entityId] : undefined}
+            defaultCadence={data.defaultCadence}
+            onClose={() => setEditing(null)}
+            onSaved={load}
+          />
+        </>
+      )}
+    </main>
   )
 }
 

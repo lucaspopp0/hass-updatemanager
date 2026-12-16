@@ -62,5 +62,12 @@ generate-server-sdk:
 		-g typescript \
 		-o /local/ \
 		--additional-properties="npmName=@update-manager/server,npmVersion=0.0.0,paramNaming=original,modelPropertyNaming=original"
+	@# The site imports the sdk's TypeScript directly and never uses its compiled
+	@# dist/, so drop the generated "prepare" script. Otherwise `npm ci` compiles
+	@# the sdk with tsc, which forces the Docker site install layer to copy the
+	@# sdk sources and breaks its caching.
+	@jq 'del(.scripts.prepare)' $(MF_PATH)/site/src/api/package.json \
+		> $(MF_PATH)/site/src/api/package.json.tmp \
+		&& mv $(MF_PATH)/site/src/api/package.json.tmp $(MF_PATH)/site/src/api/package.json
 .PHONY: generate-server-sdk
 
