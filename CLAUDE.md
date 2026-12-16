@@ -9,3 +9,5 @@
 # Concise answers are preferred
 
 # This is a Home Assistant add-on for managing updates
+
+# UI changes: when a PR changes the UI, use the `pr-screenshots` skill (.claude/skills/pr-screenshots/SKILL.md) to put screenshots in the PR description, and run it again after any later push that changes how the UI looks
