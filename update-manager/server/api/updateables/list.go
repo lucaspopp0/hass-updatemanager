@@ -2,8 +2,11 @@ package updateables
 
 import (
 	"context"
+	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager"
 )
 
 func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesResponse, error) {
@@ -21,11 +24,32 @@ func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesRespo
 				InstalledVersion: u.Attributes.InstalledVersion,
 				LatestVersion:    u.Attributes.LatestVersion,
 				UpdateAvailable:  u.UpdateAvailable(),
+				InProgress:       u.Attributes.InProgress,
 				AutoInstall:      AutoInstall(u.Gate),
 				EligibleAt:       u.EligibleAt,
+				ScheduledAt:      u.ScheduledAt,
 			})
 		}
 
 		return &ListUpdateablesResponse{Body: ListUpdateablesResponseBody{Updates: updates}}, nil
+	}
+}
+
+func install(installer Installer) func(context.Context, *InstallInput) (*struct{}, error) {
+	return func(ctx context.Context, in *InstallInput) (*struct{}, error) {
+		err := installer.InstallNow(ctx, in.EntityID)
+
+		switch {
+		case err == nil:
+			return &struct{}{}, nil
+		case errors.Is(err, updatemanager.ErrUpdateNotFound):
+			return nil, huma.Error404NotFound("update entity not found")
+		case errors.Is(err, updatemanager.ErrNoUpdateAvailable):
+			return nil, huma.Error409Conflict("no update available")
+		case errors.Is(err, updatemanager.ErrInstallInProgress):
+			return nil, huma.Error409Conflict("update already in progress")
+		default:
+			return nil, huma.Error502BadGateway("failed to start update", err)
+		}
 	}
 }

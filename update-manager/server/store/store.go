@@ -47,6 +47,20 @@ const DefaultRefreshCadence = "1d"
 // DefaultMinAge is used when no default soak has been saved.
 const DefaultMinAge = "1d"
 
+// MaintenanceWindow is the daily window in which eligible updates are
+// installed, in the server's local time. It never crosses midnight.
+type MaintenanceWindow struct {
+	// Start is the offset from local midnight.
+	Start    time.Duration
+	Duration time.Duration
+}
+
+// Default maintenance window: 17:00 for two hours.
+const (
+	DefaultMaintenanceStart    = 17 * time.Hour
+	DefaultMaintenanceDuration = 2 * time.Hour
+)
+
 // Store is the persistence boundary for the server. Handlers depend on this
 // interface rather than on a concrete database.
 type Store interface {
@@ -78,6 +92,12 @@ type Store interface {
 	GetDefaultMinAge(ctx context.Context) (string, error)
 
 	SetDefaultMinAge(ctx context.Context, minAge string) error
+
+	// GetMaintenanceWindow returns the saved window, or the default window if
+	// none has been saved.
+	GetMaintenanceWindow(ctx context.Context) (MaintenanceWindow, error)
+
+	SetMaintenanceWindow(ctx context.Context, w MaintenanceWindow) error
 
 	// RecordVersionSightings stores the first time each version was seen,
 	// ignoring versions already recorded. The first call ever treats every

@@ -194,3 +194,19 @@ func TestVersionSightings(t *testing.T) {
 		require.Equal(t, []VersionSighting{{EntityID: "update.a", Version: "1", FirstSeenAt: t0}}, got)
 	})
 }
+
+func TestMaintenanceWindow(t *testing.T) {
+	ctx := context.Background()
+	s := openTest(t)
+
+	got, err := s.GetMaintenanceWindow(ctx)
+	require.NoError(t, err)
+	require.Equal(t, MaintenanceWindow{Start: DefaultMaintenanceStart, Duration: DefaultMaintenanceDuration}, got)
+
+	want := MaintenanceWindow{Start: 3*time.Hour + 30*time.Minute, Duration: 45 * time.Minute}
+	require.NoError(t, s.SetMaintenanceWindow(ctx, want))
+
+	got, err = s.GetMaintenanceWindow(ctx)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}

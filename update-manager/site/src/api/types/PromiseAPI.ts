@@ -104,6 +104,28 @@ export class PromiseDefaultApi {
     }
 
     /**
+     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Install an update now
+     * @param entityId Home Assistant update entity
+     */
+    public installUpdateableWithHttpInfo(entityId: string, _options?: PromiseConfigurationOptions): Promise<HttpInfo<void>> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.installUpdateableWithHttpInfo(entityId, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
+     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Install an update now
+     * @param entityId Home Assistant update entity
+     */
+    public installUpdateable(entityId: string, _options?: PromiseConfigurationOptions): Promise<void> {
+        const observableOptions = wrapOptions(_options);
+        const result = this.api.installUpdateable(entityId, observableOptions);
+        return result.toPromise();
+    }
+
+    /**
      * List update configs
      */
     public listUpdateConfigsWithHttpInfo(_options?: PromiseConfigurationOptions): Promise<HttpInfo<ListUpdateConfigsResponseBody>> {

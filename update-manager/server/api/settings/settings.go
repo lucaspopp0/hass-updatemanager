@@ -3,7 +3,9 @@ package settings
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -15,6 +17,9 @@ import (
 type Settings struct {
 	DefaultRefreshCadence updateconfigs.RefreshCadence `json:"default_refresh_cadence" doc:"Cadence for entities without an update config"`
 	DefaultMinAge         updateconfigs.MinAge         `json:"default_min_age" doc:"Soak for entities without their own"`
+
+	MaintenanceStart           string `json:"maintenance_start" pattern:"^([01][0-9]|2[0-3]):[0-5][0-9]$" doc:"When the daily maintenance window opens (HH:MM, local time of the server)"`
+	MaintenanceDurationMinutes int    `json:"maintenance_duration_minutes" minimum:"15" maximum:"1440" doc:"How long the maintenance window stays open. The window cannot cross midnight"`
 }
 
 // Response wraps Settings.
@@ -62,18 +67,43 @@ func (h *handlers) get(ctx context.Context, _ *struct{}) (*Response, error) {
 		return nil, err
 	}
 
+	w, err := h.store.GetMaintenanceWindow(ctx)
+	if err != nil {
+		return nil, err
+	}
+
 	return &Response{Body: Settings{
 		DefaultRefreshCadence: updateconfigs.RefreshCadence(c),
 		DefaultMinAge:         updateconfigs.MinAge(minAge),
+
+		MaintenanceStart:           fmt.Sprintf("%02d:%02d", int(w.Start.Hours()), int(w.Start.Minutes())%60),
+		MaintenanceDurationMinutes: int(w.Duration.Minutes()),
 	}}, nil
 }
 
 func (h *handlers) update(ctx context.Context, in *updateInput) (*Response, error) {
+	var hh, mm int
+	// The pattern in the schema has already validated the format
+	fmt.Sscanf(in.Body.MaintenanceStart, "%d:%d", &hh, &mm)
+
+	window := store.MaintenanceWindow{
+		Start:    time.Duration(hh)*time.Hour + time.Duration(mm)*time.Minute,
+		Duration: time.Duration(in.Body.MaintenanceDurationMinutes) * time.Minute,
+	}
+
+	if window.Start+window.Duration > 24*time.Hour {
+		return nil, huma.Error422UnprocessableEntity("the maintenance window cannot cross midnight")
+	}
+
 	if err := h.store.SetDefaultRefreshCadence(ctx, string(in.Body.DefaultRefreshCadence)); err != nil {
 		return nil, err
 	}
 
 	if err := h.store.SetDefaultMinAge(ctx, string(in.Body.DefaultMinAge)); err != nil {
+		return nil, err
+	}
+
+	if err := h.store.SetMaintenanceWindow(ctx, window); err != nil {
 		return nil, err
 	}
 

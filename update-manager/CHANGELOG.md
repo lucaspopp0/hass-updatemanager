@@ -1,6 +1,9 @@
+# v0.1.24
+ * [`ffe05606`](https://github.com/lucaspopp0/hass-updatemanager/commit/ffe05606) Add navbar with Available Updates and Settings tabs (#63)
+
+
 # v0.1.23
  * [`7d08961d`](https://github.com/lucaspopp0/hass-updatemanager/commit/7d08961d) Migrate site UI from Radix Themes to Material UI (#61)
-
  * [`a1bc80ff`](https://github.com/lucaspopp0/hass-updatemanager/commit/a1bc80ff) Add pr-screenshots skill (#62)
  * [`61acb9f8`](https://github.com/lucaspopp0/hass-updatemanager/commit/61acb9f8) Add pr-screenshots skill (#62)
 
