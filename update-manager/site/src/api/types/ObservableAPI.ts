@@ -156,7 +156,7 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.
      * Install an update now
      * @param entityId Home Assistant update entity
      */
@@ -181,7 +181,7 @@ export class ObservableDefaultApi {
     }
 
     /**
-     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.
      * Install an update now
      * @param entityId Home Assistant update entity
      */

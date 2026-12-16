@@ -172,7 +172,7 @@ func (s *scheduler) Tick(ctx context.Context) error {
 		checks:         map[string]store.UpdateCheck{},
 	}
 	for _, c := range configs {
-		// A config may only override the soak or hold, not the cadence.
+		// A config may only override the soak or install style, not the cadence.
 		if c.RefreshCadence != "" {
 			plan.cadences[c.EntityID] = c.RefreshCadence
 		}

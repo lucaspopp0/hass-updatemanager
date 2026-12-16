@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateconfigs"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager"
 )
 
@@ -26,6 +27,7 @@ func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesRespo
 				UpdateAvailable:  u.UpdateAvailable(),
 				InProgress:       u.Attributes.InProgress,
 				AutoInstall:      AutoInstall(u.Gate),
+				InstallStyle:     updateconfigs.InstallStyle(u.InstallStyle),
 				EligibleAt:       u.EligibleAt,
 				ScheduledAt:      u.ScheduledAt,
 			})

@@ -27,15 +27,20 @@ function ScheduleCell({ update }: { update: Update }) {
     return <Chip size="small" color="info" label="Installing…" />
   }
 
-  if (update.autoInstall === "held") {
+  if (update.autoInstall === "manual") {
     return (
-      <Tooltip title="Automatic installation is switched off for this entity. Use Update now to install it.">
-        <Chip size="small" color="warning" label="Held, not scheduled" />
+      <Tooltip title="The install style is manual, so this is never installed automatically. Use Update now to install it.">
+        <Chip size="small" color="warning" label="Manual" />
       </Tooltip>
     )
   }
 
   if (update.scheduledAt) {
+    // Immediate updates install on the next pass once they are eligible
+    if (update.installStyle === "immediate" && update.scheduledAt.getTime() <= Date.now() + 60_000) {
+      return <>Installing shortly</>
+    }
+
     return <>{formatScheduled(update.scheduledAt)}</>
   }
 

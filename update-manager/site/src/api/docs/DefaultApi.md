@@ -34,7 +34,7 @@ const request: DefaultApiCreateUpdateConfigRequest = {
   
   UpdateConfig: {
     entity_id: "entity_id_example",
-    hold: true,
+    install_style: "manual",
     min_age: "none",
     refresh_cadence: "1m",
   },
@@ -229,7 +229,7 @@ No authorization required
 # **installUpdateable**
 > void installUpdateable()
 
-Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.
 
 ### Example
 
@@ -435,6 +435,7 @@ const apiInstance = new DefaultApi(configuration);
 const request: DefaultApiUpdateSettingsRequest = {
   
   Settings: {
+    default_install_style: "manual",
     default_min_age: "none",
     default_refresh_cadence: "1m",
     maintenance_duration_minutes: 15,
@@ -495,7 +496,7 @@ const request: DefaultApiUpdateUpdateConfigRequest = {
   entity_id: "entity_id_example",
   
   UpdateConfigInput: {
-    hold: true,
+    install_style: "manual",
     min_age: "none",
     refresh_cadence: "1m",
   },

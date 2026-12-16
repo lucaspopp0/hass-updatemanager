@@ -18,9 +18,9 @@ export class UpdateConfigInput {
     */
     'schema'?: string;
     /**
-    * Never install automatically
+    * Overrides the default; omit to use the default
     */
-    'hold': boolean;
+    'install_style'?: UpdateConfigInputInstallStyleEnum;
     /**
     * Overrides the default; omit to use the default
     */
@@ -42,9 +42,9 @@ export class UpdateConfigInput {
             "format": "uri"
         },
         {
-            "name": "hold",
-            "baseName": "hold",
-            "type": "boolean",
+            "name": "install_style",
+            "baseName": "install_style",
+            "type": "UpdateConfigInputInstallStyleEnum",
             "format": ""
         },
         {
@@ -68,6 +68,11 @@ export class UpdateConfigInput {
     }
 }
 
+export enum UpdateConfigInputInstallStyleEnum {
+    Manual = 'manual',
+    Window = 'window',
+    Immediate = 'immediate'
+}
 export enum UpdateConfigInputMinAgeEnum {
     None = 'none',
     _6h = '6h',

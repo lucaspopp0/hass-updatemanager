@@ -128,7 +128,7 @@ func TestTick(t *testing.T) {
 	t.Run("a config without a cadence uses the default", func(t *testing.T) {
 		h := newSchedulerHarness(t)
 		h.setup(
-			[]store.UpdateConfig{{EntityID: "update.a", Hold: true}},
+			[]store.UpdateConfig{{EntityID: "update.a", InstallStyle: store.InstallManual}},
 			"1d",
 			[]store.UpdateCheck{{EntityID: "update.a", LastCheckedAt: t0.Add(-time.Hour)}},
 		)

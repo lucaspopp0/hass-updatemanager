@@ -14,7 +14,7 @@ import { HttpFile } from '../http/http';
 
 export class Update {
     /**
-    * none: no update; eligible: installs in the next maintenance window; waiting: the latest version has not soaked long enough; held: automatic installation is switched off
+    * none: no update; eligible: will be installed automatically (in the next maintenance window, or right away for the immediate install style); waiting: the latest version has not soaked long enough; manual: the install style is manual, so it is never installed automatically
     */
     'autoInstall': UpdateAutoInstallEnum;
     /**
@@ -29,11 +29,15 @@ export class Update {
     * An install is running right now
     */
     'inProgress': boolean;
+    /**
+    * The install style in effect: the entity\'s own or the default
+    */
+    'installStyle': UpdateInstallStyleEnum;
     'installedVersion': string;
     'latestVersion': string;
     'name': string;
     /**
-    * When the update is expected to install: the first maintenance window once it is eligible. Absent when held, not yet seen, or no update is available
+    * When the update is expected to install: the first maintenance window once it is eligible, or when it becomes eligible for the immediate install style. Absent when manual, not yet seen, or no update is available
     */
     'scheduledAt'?: Date;
     'updateAvailable': boolean;
@@ -65,6 +69,12 @@ export class Update {
             "name": "inProgress",
             "baseName": "inProgress",
             "type": "boolean",
+            "format": ""
+        },
+        {
+            "name": "installStyle",
+            "baseName": "installStyle",
+            "type": "UpdateInstallStyleEnum",
             "format": ""
         },
         {
@@ -110,6 +120,11 @@ export enum UpdateAutoInstallEnum {
     None = 'none',
     Eligible = 'eligible',
     Waiting = 'waiting',
-    Held = 'held'
+    Manual = 'manual'
+}
+export enum UpdateInstallStyleEnum {
+    Manual = 'manual',
+    Window = 'window',
+    Immediate = 'immediate'
 }
 
