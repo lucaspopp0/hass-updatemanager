@@ -2,6 +2,7 @@ package updatemanager
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -25,19 +26,28 @@ type Manager interface {
 	// ListUpdateStatuses returns every update entity with its automatic
 	// installation state.
 	ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateStatus, error)
+
+	// InstallNow starts installing one update right away, ignoring hold, soak
+	// and the maintenance window. It returns once Home Assistant accepted the
+	// request, not when the install finishes.
+	InstallNow(ctx context.Context, entityID string) error
 }
+
+var (
+	// ErrUpdateNotFound means no update entity has the given ID.
+	ErrUpdateNotFound = errors.New("update entity not found")
+
+	// ErrNoUpdateAvailable means the entity has nothing to install.
+	ErrNoUpdateAvailable = errors.New("no update available")
+
+	// ErrInstallInProgress means the entity is already installing.
+	ErrInstallInProgress = errors.New("update already in progress")
+)
 
 type Config struct {
 	HomeAssistant homeassistant.API
 	Store         store.Store
 	Clock         Clock
-
-	MaintenanceDetails MaintenanceDetails
-}
-
-type MaintenanceDetails struct {
-	StartTime time.Duration
-	Duration  time.Duration
 }
 
 const (
@@ -130,7 +140,17 @@ func (m *manager) tick(ctx context.Context) bool {
 		}
 	}
 
-	if len(eligible) == 0 || !m.canMaintenance() || m.Clock.Now().Before(m.retryInstallAt) {
+	if len(eligible) == 0 || m.Clock.Now().Before(m.retryInstallAt) {
+		return false
+	}
+
+	window, err := m.Store.GetMaintenanceWindow(ctx)
+	if err != nil {
+		fmt.Printf("update manager: get maintenance window: %v\n", err)
+		return false
+	}
+
+	if !withinWindow(m.Clock.Now(), window) {
 		return false
 	}
 
@@ -177,7 +197,53 @@ func (m *manager) ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateS
 		return nil, fmt.Errorf("list version sightings: %w", err)
 	}
 
-	return autoinstall.Evaluate(m.Clock.Now(), updates, configs, defaultMinAge, sightings), nil
+	window, err := m.Store.GetMaintenanceWindow(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get maintenance window: %w", err)
+	}
+
+	now := m.Clock.Now()
+	statuses := autoinstall.Evaluate(now, updates, configs, defaultMinAge, sightings)
+
+	for i := range statuses {
+		st := &statuses[i]
+
+		switch {
+		case st.Gate == autoinstall.GateEligible:
+			at := NextInstallTime(now, window)
+			st.ScheduledAt = &at
+		case st.Gate == autoinstall.GateWaiting && st.EligibleAt != nil:
+			at := NextInstallTime(*st.EligibleAt, window)
+			st.ScheduledAt = &at
+		}
+	}
+
+	return statuses, nil
+}
+
+func (m *manager) InstallNow(ctx context.Context, entityID string) error {
+	updates, err := m.HomeAssistant.ListUpdates()
+	if err != nil {
+		return err
+	}
+
+	for _, u := range updates {
+		if u.EntityID != entityID {
+			continue
+		}
+
+		if !u.UpdateAvailable() {
+			return ErrNoUpdateAvailable
+		}
+
+		if u.Attributes.InProgress {
+			return ErrInstallInProgress
+		}
+
+		return m.HomeAssistant.InstallUpdates([]string{entityID})
+	}
+
+	return ErrUpdateNotFound
 }
 
 func (m *manager) CheckForUpdates() ([]homeassistant.UpdateEntity, error) {
@@ -197,13 +263,28 @@ func (m *manager) CheckForUpdates() ([]homeassistant.UpdateEntity, error) {
 	return canUpdate, nil
 }
 
-func (m *manager) canMaintenance() bool {
-	now := m.Clock.Now()
-	nowTime := time.Hour*time.Duration(now.Hour()) +
-		time.Minute*time.Duration(now.Minute())
+// withinWindow reports whether t is inside the maintenance window of its day.
+func withinWindow(t time.Time, w store.MaintenanceWindow) bool {
+	offset := time.Duration(t.Hour())*time.Hour + time.Duration(t.Minute())*time.Minute
 
-	return m.MaintenanceDetails.StartTime <= nowTime &&
-		nowTime <= m.MaintenanceDetails.StartTime+m.MaintenanceDetails.Duration
+	return w.Start <= offset && offset <= w.Start+w.Duration
+}
+
+// NextInstallTime is the earliest moment at or after t that falls inside the
+// maintenance window: t itself if it is inside, otherwise the next window start.
+func NextInstallTime(t time.Time, w store.MaintenanceWindow) time.Time {
+	if withinWindow(t, w) {
+		return t
+	}
+
+	day := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+	start := day.Add(w.Start)
+
+	if t.After(start) {
+		start = time.Date(t.Year(), t.Month(), t.Day()+1, 0, 0, 0, 0, t.Location()).Add(w.Start)
+	}
+
+	return start
 }
 
 func (m *manager) installUpdates(updates []homeassistant.UpdateEntity) error {

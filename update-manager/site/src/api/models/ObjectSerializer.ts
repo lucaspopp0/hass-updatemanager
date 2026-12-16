@@ -13,8 +13,8 @@ import { ErrorModel } from '../models/ErrorModel';
 import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsResponseBody';
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
-import { Settings , SettingsDefaultMinAgeEnum  , SettingsDefaultRefreshCadenceEnum   } from '../models/Settings';
-import { Update, UpdateAutoInstallEnum         } from '../models/Update';
+import { Settings , SettingsDefaultMinAgeEnum  , SettingsDefaultRefreshCadenceEnum     } from '../models/Settings';
+import { Update, UpdateAutoInstallEnum           } from '../models/Update';
 import { UpdateConfig   , UpdateConfigMinAgeEnum  , UpdateConfigRefreshCadenceEnum   } from '../models/UpdateConfig';
 import { UpdateConfigInput  , UpdateConfigInputMinAgeEnum  , UpdateConfigInputRefreshCadenceEnum   } from '../models/UpdateConfigInput';
 

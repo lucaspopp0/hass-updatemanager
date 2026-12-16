@@ -8,6 +8,7 @@ Method | HTTP request | Description
 [**deleteUpdateConfig**](DefaultApi.md#deleteUpdateConfig) | **DELETE** /api/update-configs/{entity_id} | Delete an update config
 [**getSettings**](DefaultApi.md#getSettings) | **GET** /api/settings | Get settings
 [**getUpdateConfig**](DefaultApi.md#getUpdateConfig) | **GET** /api/update-configs/{entity_id} | Get an update config
+[**installUpdateable**](DefaultApi.md#installUpdateable) | **POST** /api/updateables/{entityId}/install | Install an update now
 [**listUpdateConfigs**](DefaultApi.md#listUpdateConfigs) | **GET** /api/update-configs | List update configs
 [**listUpdateables**](DefaultApi.md#listUpdateables) | **GET** /api/updateables | List update entities
 [**ping**](DefaultApi.md#ping) | **GET** /api/ping | Validate connectivity to the server
@@ -225,6 +226,60 @@ No authorization required
 
 [[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
 
+# **installUpdateable**
+> void installUpdateable()
+
+Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+
+### Example
+
+
+```typescript
+import { createConfiguration, DefaultApi } from '';
+import type { DefaultApiInstallUpdateableRequest } from '';
+
+const configuration = createConfiguration();
+const apiInstance = new DefaultApi(configuration);
+
+const request: DefaultApiInstallUpdateableRequest = {
+    // Home Assistant update entity
+  entityId: "entityId_example",
+};
+
+const data = await apiInstance.installUpdateable(request);
+console.log('API called successfully. Returned data:', data);
+```
+
+
+### Parameters
+
+Name | Type | Description  | Notes
+------------- | ------------- | ------------- | -------------
+ **entityId** | [**string**] | Home Assistant update entity | defaults to undefined
+
+
+### Return type
+
+**void**
+
+### Authorization
+
+No authorization required
+
+### HTTP request headers
+
+ - **Content-Type**: Not defined
+ - **Accept**: application/problem+json
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+**202** | Accepted |  -  |
+**0** | Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](README.md#documentation-for-api-endpoints) [[Back to Model list]](README.md#documentation-for-models) [[Back to README]](README.md)
+
 # **listUpdateConfigs**
 > ListUpdateConfigsResponseBody listUpdateConfigs()
 
@@ -382,6 +437,8 @@ const request: DefaultApiUpdateSettingsRequest = {
   Settings: {
     default_min_age: "none",
     default_refresh_cadence: "1m",
+    maintenance_duration_minutes: 15,
+    maintenance_start: "23:20",
   },
 };
 

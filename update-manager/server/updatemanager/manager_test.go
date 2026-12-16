@@ -56,6 +56,8 @@ func TestCheckForUpdates(t *testing.T) {
 	})
 }
 
+var testWindow = store.MaintenanceWindow{Start: 17 * time.Hour, Duration: 2 * time.Hour}
+
 // inWindow is inside the default test maintenance window (17:00 for 2h).
 var inWindow = time.Date(2026, 12, 15, 17, 30, 0, 0, time.UTC)
 
@@ -66,7 +68,6 @@ func newTickHarness(t *testing.T, now time.Time) *managerHarness {
 	h.MockClock.EXPECT().Now().Return(now).Maybe()
 	h.Config.Store = h.MockStore
 	h.Config.Clock = h.MockClock
-	h.Config.MaintenanceDetails = MaintenanceDetails{StartTime: 17 * time.Hour, Duration: 2 * time.Hour}
 	h.availableUpdates = -1
 
 	return h
@@ -77,6 +78,7 @@ func (h *managerHarness) stubStore(configs []store.UpdateConfig, sightings []sto
 	h.MockStore.EXPECT().ListUpdateConfigs(mock.Anything).Return(configs, nil)
 	h.MockStore.EXPECT().GetDefaultMinAge(mock.Anything).Return("1d", nil)
 	h.MockStore.EXPECT().ListVersionSightings(mock.Anything).Return(sightings, nil)
+	h.MockStore.EXPECT().GetMaintenanceWindow(mock.Anything).Return(testWindow, nil).Maybe()
 }
 
 func pendingUpdate(id string) homeassistant.UpdateEntity {
@@ -161,6 +163,7 @@ func TestManagerTick(t *testing.T) {
 		h.MockStore.EXPECT().ListUpdateConfigs(mock.Anything).Return(nil, nil).Twice()
 		h.MockStore.EXPECT().GetDefaultMinAge(mock.Anything).Return("1d", nil).Twice()
 		h.MockStore.EXPECT().ListVersionSightings(mock.Anything).Return([]store.VersionSighting{sighted("update.a", old)}, nil).Twice()
+		h.MockStore.EXPECT().GetMaintenanceWindow(mock.Anything).Return(testWindow, nil).Maybe()
 		h.MockHA.EXPECT().PostState(sensor("1")).Return(nil).Once()
 		h.MockHA.EXPECT().InstallUpdates([]string{"update.a"}).Return(errors.New("boom")).Once()
 
@@ -199,5 +202,60 @@ func TestManagerRun(t *testing.T) {
 		})
 
 		assert.ErrorIs(t, h.Run(ctx), context.Canceled)
+	})
+}
+
+func TestNextInstallTime(t *testing.T) {
+	at := func(h, m int) time.Time { return time.Date(2026, 12, 15, h, m, 0, 0, time.UTC) }
+
+	cases := map[string]struct{ in, want time.Time }{
+		"before the window waits for today's start": {at(9, 0), at(17, 0)},
+		"inside the window is immediate":            {at(18, 0), at(18, 0)},
+		"after the window waits for tomorrow":       {at(21, 0), at(17, 0).AddDate(0, 0, 1)},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, c.want, NextInstallTime(c.in, testWindow))
+		})
+	}
+}
+
+func TestInstallNow(t *testing.T) {
+	entity := func(id, state string, inProgress bool) homeassistant.UpdateEntity {
+		return homeassistant.UpdateEntity{
+			EntityID:   id,
+			State:      state,
+			Attributes: homeassistant.UpdateAttributes{InProgress: inProgress},
+		}
+	}
+
+	t.Run("installs an available update", func(t *testing.T) {
+		h := newManagerHarness(t)
+		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{entity("update.a", "on", false)}, nil)
+		h.MockHA.EXPECT().InstallUpdates([]string{"update.a"}).Return(nil)
+
+		assert.NoError(t, h.InstallNow(context.Background(), "update.a"))
+	})
+
+	t.Run("rejects an unknown entity", func(t *testing.T) {
+		h := newManagerHarness(t)
+		h.MockHA.EXPECT().ListUpdates().Return(nil, nil)
+
+		assert.ErrorIs(t, h.InstallNow(context.Background(), "update.a"), ErrUpdateNotFound)
+	})
+
+	t.Run("rejects an entity with nothing to install", func(t *testing.T) {
+		h := newManagerHarness(t)
+		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{entity("update.a", "off", false)}, nil)
+
+		assert.ErrorIs(t, h.InstallNow(context.Background(), "update.a"), ErrNoUpdateAvailable)
+	})
+
+	t.Run("rejects an install that is already running", func(t *testing.T) {
+		h := newManagerHarness(t)
+		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{entity("update.a", "on", true)}, nil)
+
+		assert.ErrorIs(t, h.InstallNow(context.Background(), "update.a"), ErrInstallInProgress)
 	})
 }

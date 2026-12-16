@@ -104,6 +104,63 @@ func (_c *MockManager_CheckForUpdates_Call) RunAndReturn(run func() ([]homeassis
 	return _c
 }
 
+// InstallNow provides a mock function for the type MockManager
+func (_mock *MockManager) InstallNow(ctx context.Context, entityID string) error {
+	ret := _mock.Called(ctx, entityID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for InstallNow")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(ctx, entityID)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockManager_InstallNow_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'InstallNow'
+type MockManager_InstallNow_Call struct {
+	*mock.Call
+}
+
+// InstallNow is a helper method to define mock.On call
+//   - ctx context.Context
+//   - entityID string
+func (_e *MockManager_Expecter) InstallNow(ctx any, entityID any) *MockManager_InstallNow_Call {
+	return &MockManager_InstallNow_Call{Call: _e.mock.On("InstallNow", ctx, entityID)}
+}
+
+func (_c *MockManager_InstallNow_Call) Run(run func(ctx context.Context, entityID string)) *MockManager_InstallNow_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockManager_InstallNow_Call) Return(err error) *MockManager_InstallNow_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockManager_InstallNow_Call) RunAndReturn(run func(ctx context.Context, entityID string) error) *MockManager_InstallNow_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListUpdateStatuses provides a mock function for the type MockManager
 func (_mock *MockManager) ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateStatus, error) {
 	ret := _mock.Called(ctx)

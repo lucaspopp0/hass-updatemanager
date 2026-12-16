@@ -149,9 +149,21 @@ components:
             - 2d
             - 7d
           type: string
+        maintenance_duration_minutes:
+          description: How long the maintenance window stays open. The window cannot cross midnight
+          format: int64
+          maximum: 1440
+          minimum: 15
+          type: integer
+        maintenance_start:
+          description: When the daily maintenance window opens (HH:MM, local time of the server)
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+          type: string
       required:
         - default_refresh_cadence
         - default_min_age
+        - maintenance_start
+        - maintenance_duration_minutes
       type: object
     Update:
       additionalProperties: false
@@ -171,11 +183,18 @@ components:
         entityId:
           description: Home Assistant update entity
           type: string
+        inProgress:
+          description: An install is running right now
+          type: boolean
         installedVersion:
           type: string
         latestVersion:
           type: string
         name:
+          type: string
+        scheduledAt:
+          description: 'When the update is expected to install: the first maintenance window once it is eligible. Absent when held, not yet seen, or no update is available'
+          format: date-time
           type: string
         updateAvailable:
           type: boolean
@@ -185,6 +204,7 @@ components:
         - installedVersion
         - latestVersion
         - updateAvailable
+        - inProgress
         - autoInstall
       type: object
     UpdateConfig:
@@ -463,6 +483,28 @@ paths:
                 $ref: '#/components/schemas/ErrorModel'
           description: Error
       summary: List update entities
+  /api/updateables/{entityId}/install:
+    post:
+      description: Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+      operationId: install-updateable
+      parameters:
+        - description: Home Assistant update entity
+          in: path
+          name: entityId
+          required: true
+          schema:
+            description: Home Assistant update entity
+            type: string
+      responses:
+        "202":
+          description: Accepted
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Install an update now
 servers:
   - description: Site
     url: ""

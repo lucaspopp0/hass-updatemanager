@@ -177,6 +177,51 @@ func (s *SQLite) SetDefaultMinAge(ctx context.Context, minAge string) error {
 	return err
 }
 
+const (
+	maintenanceStartKey    = "maintenance_start_minutes"
+	maintenanceDurationKey = "maintenance_duration_minutes"
+)
+
+func (s *SQLite) GetMaintenanceWindow(ctx context.Context) (MaintenanceWindow, error) {
+	w := MaintenanceWindow{Start: DefaultMaintenanceStart, Duration: DefaultMaintenanceDuration}
+
+	for key, dst := range map[string]*time.Duration{maintenanceStartKey: &w.Start, maintenanceDurationKey: &w.Duration} {
+		var minutes int
+
+		err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, key).Scan(&minutes)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+
+		if err != nil {
+			return MaintenanceWindow{}, err
+		}
+
+		*dst = time.Duration(minutes) * time.Minute
+	}
+
+	return w, nil
+}
+
+func (s *SQLite) SetMaintenanceWindow(ctx context.Context, w MaintenanceWindow) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	for key, d := range map[string]time.Duration{maintenanceStartKey: w.Start, maintenanceDurationKey: w.Duration} {
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+			key, int(d/time.Minute))
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
+}
+
 func (s *SQLite) RecordVersionSightings(ctx context.Context, now time.Time, sightings []VersionSighting) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

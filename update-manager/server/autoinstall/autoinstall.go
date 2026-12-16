@@ -41,6 +41,12 @@ type UpdateStatus struct {
 	// EligibleAt is when a waiting update becomes eligible. Nil when the
 	// latest version has not been seen by the scheduler yet.
 	EligibleAt *time.Time
+
+	// ScheduledAt is when the update is expected to be installed: the first
+	// maintenance window at or after it becomes eligible. Nil for updates that
+	// will not be installed automatically (none, held, not yet seen). Set by
+	// the manager, which knows the maintenance window.
+	ScheduledAt *time.Time
 }
 
 // Evaluate computes the gate state of every update. The soak is keyed on the

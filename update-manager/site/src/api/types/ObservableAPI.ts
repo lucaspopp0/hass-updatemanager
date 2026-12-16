@@ -156,6 +156,40 @@ export class ObservableDefaultApi {
     }
 
     /**
+     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Install an update now
+     * @param entityId Home Assistant update entity
+     */
+    public installUpdateableWithHttpInfo(entityId: string, _options?: ConfigurationOptions): Observable<HttpInfo<void>> {
+        const _config = mergeConfiguration(this.configuration, _options);
+
+        const requestContextPromise = this.requestFactory.installUpdateable(entityId, _config);
+        // build promise chain
+        let middlewarePreObservable = from<RequestContext>(requestContextPromise);
+        for (const middleware of _config.middleware) {
+            middlewarePreObservable = middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => middleware.pre(ctx)));
+        }
+
+        return middlewarePreObservable.pipe(mergeMap((ctx: RequestContext) => _config.httpApi.send(ctx))).
+            pipe(mergeMap((response: ResponseContext) => {
+                let middlewarePostObservable = of(response);
+                for (const middleware of _config.middleware.reverse()) {
+                    middlewarePostObservable = middlewarePostObservable.pipe(mergeMap((rsp: ResponseContext) => middleware.post(rsp)));
+                }
+                return middlewarePostObservable.pipe(map((rsp: ResponseContext) => this.responseProcessor.installUpdateableWithHttpInfo(rsp)));
+            }));
+    }
+
+    /**
+     * Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+     * Install an update now
+     * @param entityId Home Assistant update entity
+     */
+    public installUpdateable(entityId: string, _options?: ConfigurationOptions): Observable<void> {
+        return this.installUpdateableWithHttpInfo(entityId, _options).pipe(map((apiResponse: HttpInfo<void>) => apiResponse.data));
+    }
+
+    /**
      * List update configs
      */
     public listUpdateConfigsWithHttpInfo(_options?: ConfigurationOptions): Observable<HttpInfo<ListUpdateConfigsResponseBody>> {

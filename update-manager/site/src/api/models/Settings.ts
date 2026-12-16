@@ -25,6 +25,14 @@ export class Settings {
     * Cadence for entities without an update config
     */
     'default_refresh_cadence': SettingsDefaultRefreshCadenceEnum;
+    /**
+    * How long the maintenance window stays open. The window cannot cross midnight
+    */
+    'maintenance_duration_minutes': number;
+    /**
+    * When the daily maintenance window opens (HH:MM, local time of the server)
+    */
+    'maintenance_start': string;
 
     static readonly discriminator: string | undefined = undefined;
 
@@ -47,6 +55,18 @@ export class Settings {
             "name": "default_refresh_cadence",
             "baseName": "default_refresh_cadence",
             "type": "SettingsDefaultRefreshCadenceEnum",
+            "format": ""
+        },
+        {
+            "name": "maintenance_duration_minutes",
+            "baseName": "maintenance_duration_minutes",
+            "type": "number",
+            "format": "int64"
+        },
+        {
+            "name": "maintenance_start",
+            "baseName": "maintenance_start",
+            "type": "string",
             "format": ""
         }    ];
 

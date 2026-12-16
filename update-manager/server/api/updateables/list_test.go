@@ -15,20 +15,22 @@ import (
 	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateables/mocks"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/autoinstall"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
+	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager"
 )
 
 type harness struct {
-	MockLister *mocks.MockLister
+	MockLister *mocks.MockService
 }
 
 func newHarness(t *testing.T) *harness {
-	return &harness{MockLister: mocks.NewMockLister(t)}
+	return &harness{MockLister: mocks.NewMockService(t)}
 }
 
 func TestList(t *testing.T) {
 	t.Run("maps available updates", func(t *testing.T) {
 		h := newHarness(t)
 		eligibleAt := time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
+		scheduledAt := time.Date(2026, 12, 15, 17, 0, 0, 0, time.UTC)
 		h.MockLister.EXPECT().ListUpdateStatuses(mock.Anything).Return([]autoinstall.UpdateStatus{{
 			UpdateEntity: homeassistant.UpdateEntity{
 				EntityID: "update.core",
@@ -39,8 +41,9 @@ func TestList(t *testing.T) {
 					LatestVersion:    "1.1",
 				},
 			},
-			Gate:       autoinstall.GateWaiting,
-			EligibleAt: &eligibleAt,
+			Gate:        autoinstall.GateWaiting,
+			EligibleAt:  &eligibleAt,
+			ScheduledAt: &scheduledAt,
 		}}, nil)
 
 		_, api := humatest.New(t)
@@ -59,6 +62,7 @@ func TestList(t *testing.T) {
 			UpdateAvailable:  true,
 			AutoInstall:      AutoInstall(autoinstall.GateWaiting),
 			EligibleAt:       &eligibleAt,
+			ScheduledAt:      &scheduledAt,
 		}}, body.Updates)
 	})
 
@@ -72,4 +76,30 @@ func TestList(t *testing.T) {
 		resp := api.Get("/api/updateables")
 		assert.Equal(t, http.StatusBadGateway, resp.Code)
 	})
+}
+
+func TestInstall(t *testing.T) {
+	cases := map[string]struct {
+		err  error
+		want int
+	}{
+		"accepted":        {nil, http.StatusAccepted},
+		"unknown entity":  {updatemanager.ErrUpdateNotFound, http.StatusNotFound},
+		"nothing to do":   {updatemanager.ErrNoUpdateAvailable, http.StatusConflict},
+		"already running": {updatemanager.ErrInstallInProgress, http.StatusConflict},
+		"home assistant":  {errors.New("boom"), http.StatusBadGateway},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			h := newHarness(t)
+			h.MockLister.EXPECT().InstallNow(mock.Anything, "update.core").Return(c.err)
+
+			_, api := humatest.New(t)
+			Register(api, h.MockLister)
+
+			resp := api.Post("/api/updateables/update.core/install")
+			assert.Equal(t, c.want, resp.Code)
+		})
+	}
 }

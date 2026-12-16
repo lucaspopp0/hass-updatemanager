@@ -69,21 +69,38 @@ export async function listConfigs(): Promise<Record<string, EntityConfig>> {
   return configs
 }
 
+// Global settings. The maintenance window is when eligible updates are
+// installed: it opens at `maintenanceStart` ("HH:MM", the server's local time)
+// and stays open for `maintenanceMinutes`. It cannot cross midnight.
 export type Defaults = {
   cadence: Cadence
   minAge: MinAge
+  maintenanceStart: string
+  maintenanceMinutes: number
 }
 
 export async function getDefaults(): Promise<Defaults> {
   const s = await client().getSettings()
-  return { cadence: s.default_refresh_cadence as Cadence, minAge: s.default_min_age as MinAge }
+  return {
+    cadence: s.default_refresh_cadence as Cadence,
+    minAge: s.default_min_age as MinAge,
+    maintenanceStart: s.maintenance_start,
+    maintenanceMinutes: s.maintenance_duration_minutes,
+  }
 }
 
 export async function setDefaults(defaults: Defaults): Promise<void> {
   const settings = new Settings()
   settings.default_refresh_cadence = defaults.cadence as Settings["default_refresh_cadence"]
   settings.default_min_age = defaults.minAge as Settings["default_min_age"]
+  settings.maintenance_start = defaults.maintenanceStart
+  settings.maintenance_duration_minutes = defaults.maintenanceMinutes
   await client().updateSettings(settings)
+}
+
+// Starts an update right away, ignoring hold, soak and the maintenance window.
+export async function installUpdate(entityId: string): Promise<void> {
+  await client().installUpdateable(entityId)
 }
 
 // Saves an entity's config. A config that changes nothing (everything default,
