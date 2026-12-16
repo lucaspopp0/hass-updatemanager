@@ -21,8 +21,9 @@ type UpdateConfig struct {
 	// automatically. Empty means use the default.
 	MinAge string
 
-	// Hold stops automatic installation of this entity.
-	Hold bool
+	// InstallStyle is when an eligible update is installed. Empty means use the
+	// default.
+	InstallStyle string
 }
 
 // VersionSighting records that a version of an entity was seen.
@@ -46,6 +47,23 @@ const DefaultRefreshCadence = "1d"
 
 // DefaultMinAge is used when no default soak has been saved.
 const DefaultMinAge = "1d"
+
+// Install styles. Whatever the style, an update only becomes eligible once it
+// has soaked for min_age.
+const (
+	// InstallManual never installs automatically.
+	InstallManual = "manual"
+
+	// InstallWindow installs an eligible update in the maintenance window.
+	InstallWindow = "window"
+
+	// InstallImmediate installs an eligible update as soon as it is seen,
+	// inside or outside the maintenance window.
+	InstallImmediate = "immediate"
+)
+
+// DefaultInstallStyle is used when no default install style has been saved.
+const DefaultInstallStyle = InstallWindow
 
 // MaintenanceWindow is the daily window in which eligible updates are
 // installed, in the server's local time. It never crosses midnight.
@@ -92,6 +110,12 @@ type Store interface {
 	GetDefaultMinAge(ctx context.Context) (string, error)
 
 	SetDefaultMinAge(ctx context.Context, minAge string) error
+
+	// GetDefaultInstallStyle returns the install style used by entities without
+	// their own, or DefaultInstallStyle if none has been saved.
+	GetDefaultInstallStyle(ctx context.Context) (string, error)
+
+	SetDefaultInstallStyle(ctx context.Context, style string) error
 
 	// GetMaintenanceWindow returns the saved window, or the default window if
 	// none has been saved.

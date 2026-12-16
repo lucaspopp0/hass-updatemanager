@@ -32,15 +32,15 @@ func newHarness(t *testing.T) *harness {
 }
 
 func TestSoakFields(t *testing.T) {
-	t.Run("create stores min age and hold, then notifies", func(t *testing.T) {
+	t.Run("create stores min age and install style, then notifies", func(t *testing.T) {
 		h := newHarness(t)
 		h.MockStore.EXPECT().CreateUpdateConfig(mock.Anything, store.UpdateConfig{
-			EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", Hold: true,
+			EntityID: "update.a", RefreshCadence: "1h", MinAge: "3d", InstallStyle: "immediate",
 		}).Return(nil)
 		h.MockNotifier.EXPECT().Notify().Return()
 
 		resp := h.API.Post("/api/update-configs", map[string]any{
-			"entity_id": "update.a", "refresh_cadence": "1h", "min_age": "3d", "hold": true,
+			"entity_id": "update.a", "refresh_cadence": "1h", "min_age": "3d", "install_style": "immediate",
 		})
 		assert.Equal(t, http.StatusCreated, resp.Code)
 	})
@@ -53,7 +53,7 @@ func TestSoakFields(t *testing.T) {
 		h.MockNotifier.EXPECT().Notify().Return()
 
 		resp := h.API.Post("/api/update-configs", map[string]any{
-			"entity_id": "update.a", "refresh_cadence": "1h", "hold": false,
+			"entity_id": "update.a", "refresh_cadence": "1h",
 		})
 		assert.Equal(t, http.StatusCreated, resp.Code)
 	})
@@ -61,11 +61,11 @@ func TestSoakFields(t *testing.T) {
 	t.Run("cadence is optional", func(t *testing.T) {
 		h := newHarness(t)
 		h.MockStore.EXPECT().CreateUpdateConfig(mock.Anything, store.UpdateConfig{
-			EntityID: "update.a", Hold: true,
+			EntityID: "update.a", InstallStyle: "manual",
 		}).Return(nil)
 		h.MockNotifier.EXPECT().Notify().Return()
 
-		resp := h.API.Post("/api/update-configs", map[string]any{"entity_id": "update.a", "hold": true})
+		resp := h.API.Post("/api/update-configs", map[string]any{"entity_id": "update.a", "install_style": "manual"})
 		assert.Equal(t, http.StatusCreated, resp.Code)
 	})
 
@@ -73,7 +73,7 @@ func TestSoakFields(t *testing.T) {
 		h := newHarness(t)
 
 		resp := h.API.Post("/api/update-configs", map[string]any{
-			"entity_id": "update.a", "refresh_cadence": "1h", "min_age": "2h", "hold": false,
+			"entity_id": "update.a", "refresh_cadence": "1h", "min_age": "2h",
 		})
 		assert.Equal(t, http.StatusUnprocessableEntity, resp.Code)
 	})
@@ -87,7 +87,7 @@ func TestSoakFields(t *testing.T) {
 		h.MockNotifier.EXPECT().Notify().Return().Twice()
 
 		resp := h.API.Put("/api/update-configs/update.a", map[string]any{
-			"refresh_cadence": "1d", "min_age": "none", "hold": false,
+			"refresh_cadence": "1d", "min_age": "none",
 		})
 		assert.Equal(t, http.StatusOK, resp.Code)
 

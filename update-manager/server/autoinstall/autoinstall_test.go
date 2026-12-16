@@ -27,12 +27,13 @@ func TestEvaluate(t *testing.T) {
 	}
 
 	tests := map[string]struct {
-		state      string
-		configs    []store.UpdateConfig
-		defaultAge string
-		sightings  []store.VersionSighting
-		want       GateState
-		eligibleAt *time.Time
+		state        string
+		configs      []store.UpdateConfig
+		defaultAge   string
+		defaultStyle string
+		sightings    []store.VersionSighting
+		want         GateState
+		eligibleAt   *time.Time
 	}{
 		"no update available": {
 			state: "off", defaultAge: "1d", want: GateNone,
@@ -70,10 +71,29 @@ func TestEvaluate(t *testing.T) {
 			configs: []store.UpdateConfig{{EntityID: "update.a", MinAge: "none"}},
 			want:    GateEligible,
 		},
-		"hold wins over everything": {
+		"manual wins over everything": {
 			state: "on", defaultAge: "none", sightings: seen(30 * 24 * time.Hour),
-			configs: []store.UpdateConfig{{EntityID: "update.a", Hold: true}},
-			want:    GateHeld,
+			configs: []store.UpdateConfig{{EntityID: "update.a", InstallStyle: store.InstallManual}},
+			want:    GateManual,
+		},
+		"a manual default applies to entities without their own style": {
+			state: "on", defaultAge: "none", defaultStyle: store.InstallManual,
+			want: GateManual,
+		},
+		"an entity style overrides a manual default": {
+			state: "on", defaultAge: "none", defaultStyle: store.InstallManual,
+			configs: []store.UpdateConfig{{EntityID: "update.a", InstallStyle: store.InstallWindow}},
+			want:    GateEligible,
+		},
+		"immediate still waits for the soak": {
+			state: "on", defaultAge: "1d", sightings: seen(time.Hour),
+			configs: []store.UpdateConfig{{EntityID: "update.a", InstallStyle: store.InstallImmediate}},
+			want:    GateWaiting, eligibleAt: ptr(now.Add(23 * time.Hour)),
+		},
+		"immediate is eligible once soaked": {
+			state: "on", defaultAge: "1d", sightings: seen(48 * time.Hour),
+			configs: []store.UpdateConfig{{EntityID: "update.a", InstallStyle: store.InstallImmediate}},
+			want:    GateEligible, eligibleAt: ptr(now.Add(-24 * time.Hour)),
 		},
 		"a malformed soak falls back to the default length": {
 			state: "on", defaultAge: "bogus", sightings: seen(time.Hour), want: GateWaiting,
@@ -83,7 +103,7 @@ func TestEvaluate(t *testing.T) {
 
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			got := Evaluate(now, []homeassistant.UpdateEntity{entity("update.a", tc.state, "2")}, tc.configs, tc.defaultAge, tc.sightings)
+			got := Evaluate(now, []homeassistant.UpdateEntity{entity("update.a", tc.state, "2")}, tc.configs, tc.defaultAge, cmpStyle(tc.defaultStyle), tc.sightings)
 
 			require.Len(t, got, 1)
 			assert.Equal(t, tc.want, got[0].Gate)
@@ -97,7 +117,7 @@ func TestEvaluate(t *testing.T) {
 			{EntityID: "update.a", Version: "3", FirstSeenAt: now.Add(-time.Hour)},
 		}
 
-		got := Evaluate(now, []homeassistant.UpdateEntity{entity("update.a", "on", "3")}, nil, "1d", sightings)
+		got := Evaluate(now, []homeassistant.UpdateEntity{entity("update.a", "on", "3")}, nil, "1d", store.InstallWindow, sightings)
 		assert.Equal(t, GateWaiting, got[0].Gate)
 	})
 }
@@ -112,3 +132,11 @@ func TestParseDuration(t *testing.T) {
 }
 
 func ptr(t time.Time) *time.Time { return &t }
+
+func cmpStyle(s string) string {
+	if s == "" {
+		return store.InstallWindow
+	}
+
+	return s
+}

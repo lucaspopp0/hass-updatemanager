@@ -1,6 +1,9 @@
+# v0.1.25
+ * [`16aa4041`](https://github.com/lucaspopp0/hass-updatemanager/commit/16aa4041) Add per-entity install style (manual, window, immediate) (#64)
+
+
 # v0.1.24
  * [`ffe05606`](https://github.com/lucaspopp0/hass-updatemanager/commit/ffe05606) Add navbar with Available Updates and Settings tabs (#63)
-
 
 # v0.1.23
  * [`7d08961d`](https://github.com/lucaspopp0/hass-updatemanager/commit/7d08961d) Migrate site UI from Radix Themes to Material UI (#61)

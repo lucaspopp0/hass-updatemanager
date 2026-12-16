@@ -56,7 +56,7 @@ func (s *SQLite) Close() error {
 }
 
 func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, refresh_cadence, COALESCE(min_age, ''), hold FROM update_configs ORDER BY entity_id`)
+	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, refresh_cadence, COALESCE(min_age, ''), COALESCE(install_style, '') FROM update_configs ORDER BY entity_id`)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) 
 
 	for rows.Next() {
 		var c UpdateConfig
-		if err := rows.Scan(&c.EntityID, &c.RefreshCadence, &c.MinAge, &c.Hold); err != nil {
+		if err := rows.Scan(&c.EntityID, &c.RefreshCadence, &c.MinAge, &c.InstallStyle); err != nil {
 			return nil, err
 		}
 
@@ -79,7 +79,7 @@ func (s *SQLite) ListUpdateConfigs(ctx context.Context) ([]UpdateConfig, error) 
 func (s *SQLite) GetUpdateConfig(ctx context.Context, entityID string) (*UpdateConfig, error) {
 	c := UpdateConfig{EntityID: entityID}
 
-	err := s.db.QueryRowContext(ctx, `SELECT refresh_cadence, COALESCE(min_age, ''), hold FROM update_configs WHERE entity_id = ?`, entityID).Scan(&c.RefreshCadence, &c.MinAge, &c.Hold)
+	err := s.db.QueryRowContext(ctx, `SELECT refresh_cadence, COALESCE(min_age, ''), COALESCE(install_style, '') FROM update_configs WHERE entity_id = ?`, entityID).Scan(&c.RefreshCadence, &c.MinAge, &c.InstallStyle)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrUpdateConfigNotFound
 	}
@@ -92,7 +92,7 @@ func (s *SQLite) GetUpdateConfig(ctx context.Context, entityID string) (*UpdateC
 }
 
 func (s *SQLite) CreateUpdateConfig(ctx context.Context, cfg UpdateConfig) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO update_configs (entity_id, refresh_cadence, min_age, hold) VALUES (?, ?, NULLIF(?, ''), ?)`, cfg.EntityID, cfg.RefreshCadence, cfg.MinAge, cfg.Hold)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO update_configs (entity_id, refresh_cadence, min_age, install_style) VALUES (?, ?, NULLIF(?, ''), NULLIF(?, ''))`, cfg.EntityID, cfg.RefreshCadence, cfg.MinAge, cfg.InstallStyle)
 
 	var sqlErr *sqlite.Error
 	if errors.As(err, &sqlErr) && sqlErr.Code() == sqlite3.SQLITE_CONSTRAINT_PRIMARYKEY {
@@ -103,7 +103,7 @@ func (s *SQLite) CreateUpdateConfig(ctx context.Context, cfg UpdateConfig) error
 }
 
 func (s *SQLite) UpdateUpdateConfig(ctx context.Context, cfg UpdateConfig) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE update_configs SET refresh_cadence = ?, min_age = NULLIF(?, ''), hold = ? WHERE entity_id = ?`, cfg.RefreshCadence, cfg.MinAge, cfg.Hold, cfg.EntityID)
+	res, err := s.db.ExecContext(ctx, `UPDATE update_configs SET refresh_cadence = ?, min_age = NULLIF(?, ''), install_style = NULLIF(?, '') WHERE entity_id = ?`, cfg.RefreshCadence, cfg.MinAge, cfg.InstallStyle, cfg.EntityID)
 
 	return requireAffected(res, err)
 }
@@ -173,6 +173,27 @@ func (s *SQLite) SetDefaultMinAge(ctx context.Context, minAge string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
 		defaultMinAgeKey, minAge)
+
+	return err
+}
+
+const defaultInstallStyleKey = "default_install_style"
+
+func (s *SQLite) GetDefaultInstallStyle(ctx context.Context) (string, error) {
+	var v string
+
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, defaultInstallStyleKey).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DefaultInstallStyle, nil
+	}
+
+	return v, err
+}
+
+func (s *SQLite) SetDefaultInstallStyle(ctx context.Context, style string) error {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		defaultInstallStyleKey, style)
 
 	return err
 }

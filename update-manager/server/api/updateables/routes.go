@@ -20,7 +20,7 @@ func Register(api huma.API, svc Service) {
 		OperationID:   "install-updateable",
 		Path:          "/api/updateables/{entityId}/install",
 		Summary:       "Install an update now",
-		Description:   "Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.",
+		Description:   "Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.",
 		DefaultStatus: http.StatusAccepted,
 	}, install(svc))
 }

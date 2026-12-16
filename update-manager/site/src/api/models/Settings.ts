@@ -18,6 +18,10 @@ export class Settings {
     */
     'schema'?: string;
     /**
+    * Install style for entities without their own
+    */
+    'default_install_style': SettingsDefaultInstallStyleEnum;
+    /**
     * Soak for entities without their own
     */
     'default_min_age': SettingsDefaultMinAgeEnum;
@@ -44,6 +48,12 @@ export class Settings {
             "baseName": "$schema",
             "type": "string",
             "format": "uri"
+        },
+        {
+            "name": "default_install_style",
+            "baseName": "default_install_style",
+            "type": "SettingsDefaultInstallStyleEnum",
+            "format": ""
         },
         {
             "name": "default_min_age",
@@ -78,6 +88,11 @@ export class Settings {
     }
 }
 
+export enum SettingsDefaultInstallStyleEnum {
+    Manual = 'manual',
+    Window = 'window',
+    Immediate = 'immediate'
+}
 export enum SettingsDefaultMinAgeEnum {
     None = 'none',
     _6h = '6h',

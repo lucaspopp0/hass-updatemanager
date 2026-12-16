@@ -108,7 +108,8 @@ func (m *manager) tick(ctx context.Context) bool {
 	}
 
 	available := 0
-	eligible := []homeassistant.UpdateEntity{}
+	windowed := []homeassistant.UpdateEntity{}
+	immediate := []homeassistant.UpdateEntity{}
 
 	for _, s := range statuses {
 		if s.Gate == autoinstall.GateNone {
@@ -118,7 +119,11 @@ func (m *manager) tick(ctx context.Context) bool {
 		available++
 
 		if s.Gate == autoinstall.GateEligible && !s.Attributes.InProgress {
-			eligible = append(eligible, s.UpdateEntity)
+			if s.InstallStyle == store.InstallImmediate {
+				immediate = append(immediate, s.UpdateEntity)
+			} else {
+				windowed = append(windowed, s.UpdateEntity)
+			}
 		}
 	}
 
@@ -140,17 +145,27 @@ func (m *manager) tick(ctx context.Context) bool {
 		}
 	}
 
-	if len(eligible) == 0 || m.Clock.Now().Before(m.retryInstallAt) {
+	if len(windowed)+len(immediate) == 0 || m.Clock.Now().Before(m.retryInstallAt) {
 		return false
 	}
 
-	window, err := m.Store.GetMaintenanceWindow(ctx)
-	if err != nil {
-		fmt.Printf("update manager: get maintenance window: %v\n", err)
-		return false
+	// Immediate updates install whenever they are eligible; the rest wait for
+	// the maintenance window.
+	eligible := immediate
+
+	if len(windowed) > 0 {
+		window, err := m.Store.GetMaintenanceWindow(ctx)
+		if err != nil {
+			fmt.Printf("update manager: get maintenance window: %v\n", err)
+			return false
+		}
+
+		if withinWindow(m.Clock.Now(), window) {
+			eligible = append(eligible, windowed...)
+		}
 	}
 
-	if !withinWindow(m.Clock.Now(), window) {
+	if len(eligible) == 0 {
 		return false
 	}
 
@@ -197,24 +212,37 @@ func (m *manager) ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateS
 		return nil, fmt.Errorf("list version sightings: %w", err)
 	}
 
+	defaultInstallStyle, err := m.Store.GetDefaultInstallStyle(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("get default install style: %w", err)
+	}
+
 	window, err := m.Store.GetMaintenanceWindow(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("get maintenance window: %w", err)
 	}
 
 	now := m.Clock.Now()
-	statuses := autoinstall.Evaluate(now, updates, configs, defaultMinAge, sightings)
+	statuses := autoinstall.Evaluate(now, updates, configs, defaultMinAge, defaultInstallStyle, sightings)
 
 	for i := range statuses {
 		st := &statuses[i]
 
+		// Immediate updates install as soon as they are eligible, so the
+		// window does not delay them.
+		next := func(t time.Time) *time.Time {
+			if st.InstallStyle != store.InstallImmediate {
+				t = NextInstallTime(t, window)
+			}
+
+			return &t
+		}
+
 		switch {
 		case st.Gate == autoinstall.GateEligible:
-			at := NextInstallTime(now, window)
-			st.ScheduledAt = &at
+			st.ScheduledAt = next(now)
 		case st.Gate == autoinstall.GateWaiting && st.EligibleAt != nil:
-			at := NextInstallTime(*st.EligibleAt, window)
-			st.ScheduledAt = &at
+			st.ScheduledAt = next(*st.EligibleAt)
 		}
 	}
 

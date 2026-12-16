@@ -126,6 +126,13 @@ components:
           format: uri
           readOnly: true
           type: string
+        default_install_style:
+          description: Install style for entities without their own
+          enum:
+            - manual
+            - window
+            - immediate
+          type: string
         default_min_age:
           description: Soak for entities without their own
           enum:
@@ -162,6 +169,7 @@ components:
       required:
         - default_refresh_cadence
         - default_min_age
+        - default_install_style
         - maintenance_start
         - maintenance_duration_minutes
       type: object
@@ -169,12 +177,12 @@ components:
       additionalProperties: false
       properties:
         autoInstall:
-          description: 'none: no update; eligible: installs in the next maintenance window; waiting: the latest version has not soaked long enough; held: automatic installation is switched off'
+          description: 'none: no update; eligible: will be installed automatically (in the next maintenance window, or right away for the immediate install style); waiting: the latest version has not soaked long enough; manual: the install style is manual, so it is never installed automatically'
           enum:
             - none
             - eligible
             - waiting
-            - held
+            - manual
           type: string
         eligibleAt:
           description: When a waiting update becomes eligible; absent until the version has been seen
@@ -186,6 +194,13 @@ components:
         inProgress:
           description: An install is running right now
           type: boolean
+        installStyle:
+          description: 'The install style in effect: the entity''s own or the default'
+          enum:
+            - manual
+            - window
+            - immediate
+          type: string
         installedVersion:
           type: string
         latestVersion:
@@ -193,7 +208,7 @@ components:
         name:
           type: string
         scheduledAt:
-          description: 'When the update is expected to install: the first maintenance window once it is eligible. Absent when held, not yet seen, or no update is available'
+          description: 'When the update is expected to install: the first maintenance window once it is eligible, or when it becomes eligible for the immediate install style. Absent when manual, not yet seen, or no update is available'
           format: date-time
           type: string
         updateAvailable:
@@ -206,6 +221,7 @@ components:
         - updateAvailable
         - inProgress
         - autoInstall
+        - installStyle
       type: object
     UpdateConfig:
       additionalProperties: false
@@ -222,9 +238,13 @@ components:
           examples:
             - update.home_assistant_core_update
           type: string
-        hold:
-          description: Never install automatically
-          type: boolean
+        install_style:
+          description: Overrides the default; omit to use the default
+          enum:
+            - manual
+            - window
+            - immediate
+          type: string
         min_age:
           description: Overrides the default; omit to use the default
           enum:
@@ -250,7 +270,6 @@ components:
           type: string
       required:
         - entity_id
-        - hold
       type: object
     UpdateConfigInput:
       additionalProperties: false
@@ -262,9 +281,13 @@ components:
           format: uri
           readOnly: true
           type: string
-        hold:
-          description: Never install automatically
-          type: boolean
+        install_style:
+          description: Overrides the default; omit to use the default
+          enum:
+            - manual
+            - window
+            - immediate
+          type: string
         min_age:
           description: Overrides the default; omit to use the default
           enum:
@@ -288,8 +311,6 @@ components:
             - 2d
             - 7d
           type: string
-      required:
-        - hold
       type: object
 info:
   title: Update Manager
@@ -485,7 +506,7 @@ paths:
       summary: List update entities
   /api/updateables/{entityId}/install:
     post:
-      description: Starts the update immediately, ignoring hold, soak and the maintenance window. Returns once Home Assistant accepted the request.
+      description: Starts the update immediately, ignoring the install style, soak and the maintenance window. Returns once Home Assistant accepted the request.
       operationId: install-updateable
       parameters:
         - description: Home Assistant update entity
