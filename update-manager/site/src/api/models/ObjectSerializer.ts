@@ -13,10 +13,10 @@ import { ErrorModel } from '../models/ErrorModel';
 import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsResponseBody';
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
-import { Settings , SettingsDefaultRefreshCadenceEnum   } from '../models/Settings';
-import { Update } from '../models/Update';
-import { UpdateConfig  , UpdateConfigRefreshCadenceEnum   } from '../models/UpdateConfig';
-import { UpdateConfigInput , UpdateConfigInputRefreshCadenceEnum   } from '../models/UpdateConfigInput';
+import { Settings , SettingsDefaultMinAgeEnum  , SettingsDefaultRefreshCadenceEnum   } from '../models/Settings';
+import { Update, UpdateAutoInstallEnum         } from '../models/Update';
+import { UpdateConfig   , UpdateConfigMinAgeEnum  , UpdateConfigRefreshCadenceEnum   } from '../models/UpdateConfig';
+import { UpdateConfigInput  , UpdateConfigInputMinAgeEnum  , UpdateConfigInputRefreshCadenceEnum   } from '../models/UpdateConfigInput';
 
 /* tslint:disable:no-unused-variable */
 let primitives = [
@@ -31,8 +31,12 @@ let primitives = [
                  ];
 
 let enumsMap: Set<string> = new Set<string>([
+    "SettingsDefaultMinAgeEnum",
     "SettingsDefaultRefreshCadenceEnum",
+    "UpdateAutoInstallEnum",
+    "UpdateConfigMinAgeEnum",
     "UpdateConfigRefreshCadenceEnum",
+    "UpdateConfigInputMinAgeEnum",
     "UpdateConfigInputRefreshCadenceEnum",
 ]);
 

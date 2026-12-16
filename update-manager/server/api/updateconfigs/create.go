@@ -23,5 +23,7 @@ func (h *handlers) create(ctx context.Context, in *createInput) (*UpdateConfigRe
 		return nil, err
 	}
 
+	h.notify()
+
 	return &UpdateConfigResponse{Body: in.Body}, nil
 }

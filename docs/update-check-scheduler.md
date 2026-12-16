@@ -1,6 +1,6 @@
 # Update check scheduler
 
-Status: implemented (tick loop, due-ness, batching, backoff); not yet: sightings for the soak, "check now", API fields, handler `Notify()` wiring
+Status: implemented (tick loop, due-ness, batching, backoff, sightings for the soak, handler `Notify()` wiring); not yet: "check now", last-checked/error API fields
 
 ## Problem
 

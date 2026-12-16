@@ -8,7 +8,7 @@ import (
 
 func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesResponse, error) {
 	return func(ctx context.Context, request *struct{}) (*ListUpdateablesResponse, error) {
-		found, err := lister.ListUpdates()
+		found, err := lister.ListUpdateStatuses(ctx)
 		if err != nil {
 			return nil, huma.Error502BadGateway("failed to list updates", err)
 		}
@@ -21,6 +21,8 @@ func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesRespo
 				InstalledVersion: u.Attributes.InstalledVersion,
 				LatestVersion:    u.Attributes.LatestVersion,
 				UpdateAvailable:  u.UpdateAvailable(),
+				AutoInstall:      AutoInstall(u.Gate),
+				EligibleAt:       u.EligibleAt,
 			})
 		}
 

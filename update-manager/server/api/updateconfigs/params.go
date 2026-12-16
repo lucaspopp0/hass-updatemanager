@@ -23,10 +23,33 @@ func (RefreshCadence) Schema(r huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Enum: enum, Description: "How often to check for updates"}
 }
 
+// MinAge is how long a version must have been seen before it is installed
+// automatically.
+type MinAge string
+
+// MinAges lists the allowed values, used for OpenAPI enum validation.
+var MinAges = []string{"none", "6h", "1d", "3d", "7d", "14d"}
+
+// Schema registers the enum values in the OpenAPI spec.
+func (MinAge) Schema(r huma.Registry) *huma.Schema {
+	enum := make([]any, len(MinAges))
+	for i, c := range MinAges {
+		enum[i] = c
+	}
+	return &huma.Schema{Type: huma.TypeString, Enum: enum, Description: "How long a version must have been available before it is installed automatically"}
+}
+
+// Notifier is told when configuration changes so the scheduler can react.
+type Notifier interface {
+	Notify()
+}
+
 // UpdateConfig is the resource managed by these endpoints.
 type UpdateConfig struct {
 	EntityID       string         `json:"entity_id" doc:"ID of the updateable entity" example:"update.home_assistant_core_update"`
-	RefreshCadence RefreshCadence `json:"refresh_cadence"`
+	RefreshCadence RefreshCadence `json:"refresh_cadence,omitempty" doc:"Overrides the default; omit to use the default"`
+	MinAge         MinAge         `json:"min_age,omitempty" doc:"Overrides the default; omit to use the default"`
+	Hold           bool           `json:"hold" doc:"Never install automatically"`
 }
 
 // UpdateConfigResponse wraps a single UpdateConfig.
@@ -40,11 +63,11 @@ type EntityPath struct {
 }
 
 func toStore(c UpdateConfig) store.UpdateConfig {
-	return store.UpdateConfig{EntityID: c.EntityID, RefreshCadence: string(c.RefreshCadence)}
+	return store.UpdateConfig{EntityID: c.EntityID, RefreshCadence: string(c.RefreshCadence), MinAge: string(c.MinAge), Hold: c.Hold}
 }
 
 func fromStore(c store.UpdateConfig) UpdateConfig {
-	return UpdateConfig{EntityID: c.EntityID, RefreshCadence: RefreshCadence(c.RefreshCadence)}
+	return UpdateConfig{EntityID: c.EntityID, RefreshCadence: RefreshCadence(c.RefreshCadence), MinAge: MinAge(c.MinAge), Hold: c.Hold}
 }
 
 // mapErr converts store errors to HTTP errors.

@@ -18,6 +18,10 @@ export class Settings {
     */
     'schema'?: string;
     /**
+    * Soak for entities without their own
+    */
+    'default_min_age': SettingsDefaultMinAgeEnum;
+    /**
     * Cadence for entities without an update config
     */
     'default_refresh_cadence': SettingsDefaultRefreshCadenceEnum;
@@ -34,6 +38,12 @@ export class Settings {
             "format": "uri"
         },
         {
+            "name": "default_min_age",
+            "baseName": "default_min_age",
+            "type": "SettingsDefaultMinAgeEnum",
+            "format": ""
+        },
+        {
             "name": "default_refresh_cadence",
             "baseName": "default_refresh_cadence",
             "type": "SettingsDefaultRefreshCadenceEnum",
@@ -48,6 +58,14 @@ export class Settings {
     }
 }
 
+export enum SettingsDefaultMinAgeEnum {
+    None = 'none',
+    _6h = '6h',
+    _1d = '1d',
+    _3d = '3d',
+    _7d = '7d',
+    _14d = '14d'
+}
 export enum SettingsDefaultRefreshCadenceEnum {
     _1m = '1m',
     _15m = '15m',

@@ -14,6 +14,7 @@ import (
 // Settings are the global settings.
 type Settings struct {
 	DefaultRefreshCadence updateconfigs.RefreshCadence `json:"default_refresh_cadence" doc:"Cadence for entities without an update config"`
+	DefaultMinAge         updateconfigs.MinAge         `json:"default_min_age" doc:"Soak for entities without their own"`
 }
 
 // Response wraps Settings.
@@ -26,12 +27,14 @@ type updateInput struct {
 }
 
 type handlers struct {
-	store store.Store
+	store    store.Store
+	notifier updateconfigs.Notifier
 }
 
 // Register adds the settings endpoints to the API.
-func Register(api huma.API, s store.Store) {
-	h := &handlers{store: s}
+// notifier may be nil.
+func Register(api huma.API, s store.Store, notifier updateconfigs.Notifier) {
+	h := &handlers{store: s, notifier: notifier}
 
 	huma.Register(api, huma.Operation{
 		Method:      http.MethodGet,
@@ -54,12 +57,28 @@ func (h *handlers) get(ctx context.Context, _ *struct{}) (*Response, error) {
 		return nil, err
 	}
 
-	return &Response{Body: Settings{DefaultRefreshCadence: updateconfigs.RefreshCadence(c)}}, nil
+	minAge, err := h.store.GetDefaultMinAge(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return &Response{Body: Settings{
+		DefaultRefreshCadence: updateconfigs.RefreshCadence(c),
+		DefaultMinAge:         updateconfigs.MinAge(minAge),
+	}}, nil
 }
 
 func (h *handlers) update(ctx context.Context, in *updateInput) (*Response, error) {
 	if err := h.store.SetDefaultRefreshCadence(ctx, string(in.Body.DefaultRefreshCadence)); err != nil {
 		return nil, err
+	}
+
+	if err := h.store.SetDefaultMinAge(ctx, string(in.Body.DefaultMinAge)); err != nil {
+		return nil, err
+	}
+
+	if h.notifier != nil {
+		h.notifier.Notify()
 	}
 
 	return &Response{Body: in.Body}, nil

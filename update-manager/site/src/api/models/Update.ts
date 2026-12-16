@@ -14,6 +14,14 @@ import { HttpFile } from '../http/http';
 
 export class Update {
     /**
+    * none: no update; eligible: installs in the next maintenance window; waiting: the latest version has not soaked long enough; held: automatic installation is switched off
+    */
+    'autoInstall': UpdateAutoInstallEnum;
+    /**
+    * When a waiting update becomes eligible; absent until the version has been seen
+    */
+    'eligibleAt'?: Date;
+    /**
     * Home Assistant update entity
     */
     'entityId': string;
@@ -27,6 +35,18 @@ export class Update {
     static readonly mapping: {[index: string]: string} | undefined = undefined;
 
     static readonly attributeTypeMap: Array<{name: string, baseName: string, type: string, format: string}> = [
+        {
+            "name": "autoInstall",
+            "baseName": "autoInstall",
+            "type": "UpdateAutoInstallEnum",
+            "format": ""
+        },
+        {
+            "name": "eligibleAt",
+            "baseName": "eligibleAt",
+            "type": "Date",
+            "format": "date-time"
+        },
         {
             "name": "entityId",
             "baseName": "entityId",
@@ -65,3 +85,11 @@ export class Update {
     public constructor() {
     }
 }
+
+export enum UpdateAutoInstallEnum {
+    None = 'none',
+    Eligible = 'eligible',
+    Waiting = 'waiting',
+    Held = 'held'
+}
+

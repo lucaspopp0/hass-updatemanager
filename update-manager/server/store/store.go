@@ -16,6 +16,20 @@ var (
 type UpdateConfig struct {
 	EntityID       string
 	RefreshCadence string
+
+	// MinAge is how long a version must have been seen before it is installed
+	// automatically. Empty means use the default.
+	MinAge string
+
+	// Hold stops automatic installation of this entity.
+	Hold bool
+}
+
+// VersionSighting records that a version of an entity was seen.
+type VersionSighting struct {
+	EntityID    string
+	Version     string
+	FirstSeenAt time.Time
 }
 
 // UpdateCheck is the recorded outcome of the latest check request for an entity.
@@ -29,6 +43,9 @@ type UpdateCheck struct {
 
 // DefaultRefreshCadence is used when no default has been saved.
 const DefaultRefreshCadence = "1d"
+
+// DefaultMinAge is used when no default soak has been saved.
+const DefaultMinAge = "1d"
 
 // Store is the persistence boundary for the server. Handlers depend on this
 // interface rather than on a concrete database.
@@ -55,6 +72,21 @@ type Store interface {
 	GetDefaultRefreshCadence(ctx context.Context) (string, error)
 
 	SetDefaultRefreshCadence(ctx context.Context, cadence string) error
+
+	// GetDefaultMinAge returns the soak used by entities without their own, or
+	// DefaultMinAge if none has been saved.
+	GetDefaultMinAge(ctx context.Context) (string, error)
+
+	SetDefaultMinAge(ctx context.Context, minAge string) error
+
+	// RecordVersionSightings stores the first time each version was seen,
+	// ignoring versions already recorded. The first call ever treats every
+	// sighting as already aged (stamped with the Unix epoch), so that updates
+	// that were pending before this feature existed are not held back.
+	RecordVersionSightings(ctx context.Context, now time.Time, sightings []VersionSighting) error
+
+	// ListVersionSightings returns every recorded sighting.
+	ListVersionSightings(ctx context.Context) ([]VersionSighting, error)
 
 	// ListUpdateChecks returns the check state of every entity, ordered by
 	// entity ID.

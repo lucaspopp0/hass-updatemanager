@@ -1,6 +1,6 @@
 # Update delay ("how close to the cutting edge")
 
-Status: approach accepted, nothing implemented yet
+Status: implemented (sightings, soak gate, per-entity `min_age` and `hold`, UI); pre-release filter and external publish dates not built
 
 ## Problem
 
@@ -188,3 +188,24 @@ previous version but could not install it.
 - Do held updates count in the `available_updates` sensor?
 - Is a pre-release filter wanted in v1, given Supervisor channels already
   filter for most entities?
+
+## Implementation notes (automatic installation)
+
+- `updatemanager.Manager.Run` polls every minute, evaluates each pending
+  update with `autoinstall.Evaluate` and installs the eligible ones inside the
+  maintenance window, then restarts Home Assistant. A failed install is retried
+  after 15 minutes; transient errors are logged and never stop the loop.
+- Gate order: `hold` wins, then `min_age` (per-entity override, else the
+  default, `none` meaning no wait). A version that the scheduler has not seen
+  yet waits; an unparseable `min_age` falls back to the 1d default so it can
+  never cause an early install.
+- Migration `0004` adds `update_configs.min_age`/`hold` and
+  `updateable_versions`. The first sightings write ever stamps everything it
+  sees with the Unix epoch, so updates pending before the upgrade are not held.
+- The `sensor.updatemanager_available_updates` count includes waiting and held
+  updates (what Home Assistant reports as available); `GET /api/updateables`
+  exposes `autoInstall` and `eligibleAt` to tell them apart. This settles the
+  open question above in favour of "count all", since it needs no new sensor.
+- Update configs may now omit `refresh_cadence` to keep the default cadence.
+- The maintenance window is still the hard-coded 17:00 to 19:00 in `main.go`;
+  making it configurable is a follow-up.

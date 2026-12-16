@@ -5,7 +5,9 @@
 package mocks
 
 import (
-	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
+	"context"
+
+	"github.com/lucaspopp0/hass-update-manager/update-manager/autoinstall"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -45,57 +47,64 @@ func (_m *MockLister) EXPECT() *MockLister_Expecter {
 	return &MockLister_Expecter{mock: &_m.Mock}
 }
 
-// ListUpdates provides a mock function for the type MockLister
-func (_mock *MockLister) ListUpdates() ([]homeassistant.UpdateEntity, error) {
-	ret := _mock.Called()
+// ListUpdateStatuses provides a mock function for the type MockLister
+func (_mock *MockLister) ListUpdateStatuses(ctx context.Context) ([]autoinstall.UpdateStatus, error) {
+	ret := _mock.Called(ctx)
 
 	if len(ret) == 0 {
-		panic("no return value specified for ListUpdates")
+		panic("no return value specified for ListUpdateStatuses")
 	}
 
-	var r0 []homeassistant.UpdateEntity
+	var r0 []autoinstall.UpdateStatus
 	var r1 error
-	if returnFunc, ok := ret.Get(0).(func() ([]homeassistant.UpdateEntity, error)); ok {
-		return returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]autoinstall.UpdateStatus, error)); ok {
+		return returnFunc(ctx)
 	}
-	if returnFunc, ok := ret.Get(0).(func() []homeassistant.UpdateEntity); ok {
-		r0 = returnFunc()
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []autoinstall.UpdateStatus); ok {
+		r0 = returnFunc(ctx)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]homeassistant.UpdateEntity)
+			r0 = ret.Get(0).([]autoinstall.UpdateStatus)
 		}
 	}
-	if returnFunc, ok := ret.Get(1).(func() error); ok {
-		r1 = returnFunc()
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
 	} else {
 		r1 = ret.Error(1)
 	}
 	return r0, r1
 }
 
-// MockLister_ListUpdates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListUpdates'
-type MockLister_ListUpdates_Call struct {
+// MockLister_ListUpdateStatuses_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListUpdateStatuses'
+type MockLister_ListUpdateStatuses_Call struct {
 	*mock.Call
 }
 
-// ListUpdates is a helper method to define mock.On call
-func (_e *MockLister_Expecter) ListUpdates() *MockLister_ListUpdates_Call {
-	return &MockLister_ListUpdates_Call{Call: _e.mock.On("ListUpdates")}
+// ListUpdateStatuses is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockLister_Expecter) ListUpdateStatuses(ctx any) *MockLister_ListUpdateStatuses_Call {
+	return &MockLister_ListUpdateStatuses_Call{Call: _e.mock.On("ListUpdateStatuses", ctx)}
 }
 
-func (_c *MockLister_ListUpdates_Call) Run(run func()) *MockLister_ListUpdates_Call {
+func (_c *MockLister_ListUpdateStatuses_Call) Run(run func(ctx context.Context)) *MockLister_ListUpdateStatuses_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run()
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
 	})
 	return _c
 }
 
-func (_c *MockLister_ListUpdates_Call) Return(updateEntitys []homeassistant.UpdateEntity, err error) *MockLister_ListUpdates_Call {
-	_c.Call.Return(updateEntitys, err)
+func (_c *MockLister_ListUpdateStatuses_Call) Return(updateStatuss []autoinstall.UpdateStatus, err error) *MockLister_ListUpdateStatuses_Call {
+	_c.Call.Return(updateStatuss, err)
 	return _c
 }
 
-func (_c *MockLister_ListUpdates_Call) RunAndReturn(run func() ([]homeassistant.UpdateEntity, error)) *MockLister_ListUpdates_Call {
+func (_c *MockLister_ListUpdateStatuses_Call) RunAndReturn(run func(ctx context.Context) ([]autoinstall.UpdateStatus, error)) *MockLister_ListUpdateStatuses_Call {
 	_c.Call.Return(run)
 	return _c
 }

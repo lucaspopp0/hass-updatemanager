@@ -36,6 +36,7 @@ func newSchedulerHarness(t *testing.T) *schedulerHarness {
 		now:       t0,
 	}
 
+	h.MockStore.EXPECT().RecordVersionSightings(mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
 	h.MockClock.EXPECT().Now().RunAndReturn(func() time.Time { return h.now }).Maybe()
 
 	h.scheduler = NewScheduler(SchedulerConfig{
@@ -120,6 +121,18 @@ func TestTick(t *testing.T) {
 		h.MockHA.EXPECT().ListUpdates().Return(entities("update.a", "update.b"), nil)
 		h.MockHA.EXPECT().CheckForUpdates([]string{"update.a"}).Return(nil)
 		h.MockStore.EXPECT().RecordUpdateChecks(mock.Anything, mock.Anything).Return(nil)
+
+		require.NoError(t, h.Tick(ctx))
+	})
+
+	t.Run("a config without a cadence uses the default", func(t *testing.T) {
+		h := newSchedulerHarness(t)
+		h.setup(
+			[]store.UpdateConfig{{EntityID: "update.a", Hold: true}},
+			"1d",
+			[]store.UpdateCheck{{EntityID: "update.a", LastCheckedAt: t0.Add(-time.Hour)}},
+		)
+		h.MockHA.EXPECT().ListUpdates().Return(entities("update.a"), nil)
 
 		require.NoError(t, h.Tick(ctx))
 	})
@@ -231,6 +244,51 @@ func TestTick(t *testing.T) {
 		h.MockHA.EXPECT().CheckForUpdates([]string{"update.a"}).Return(nil)
 		h.MockStore.EXPECT().RecordUpdateChecks(mock.Anything, mock.Anything).Return(nil)
 		require.NoError(t, h.Tick(ctx))
+	})
+}
+
+func TestRecordSightings(t *testing.T) {
+	ctx := context.Background()
+
+	pending := func(id, installed, latest string) homeassistant.UpdateEntity {
+		e := homeassistant.UpdateEntity{EntityID: id}
+		e.Attributes.InstalledVersion = installed
+		e.Attributes.LatestVersion = latest
+
+		return e
+	}
+
+	t.Run("records only pending versions", func(t *testing.T) {
+		h := newSchedulerHarness(t)
+		h.MockStore.ExpectedCalls = nil
+		h.MockStore.EXPECT().RecordVersionSightings(mock.Anything, t0, []store.VersionSighting{
+			{EntityID: "update.a", Version: "2"},
+		}).Return(nil).Once()
+
+		h.recordSightings(ctx, []homeassistant.UpdateEntity{
+			pending("update.a", "1", "2"),
+			pending("update.b", "5", "5"),
+			pending("update.c", "5", ""),
+		})
+	})
+
+	t.Run("a store failure is not fatal", func(t *testing.T) {
+		h := newSchedulerHarness(t)
+		h.MockStore.ExpectedCalls = nil
+		h.MockStore.EXPECT().RecordVersionSightings(mock.Anything, t0, mock.Anything).Return(errors.New("db down")).Once()
+
+		h.recordSightings(ctx, nil)
+	})
+
+	t.Run("a listing records sightings", func(t *testing.T) {
+		h := newSchedulerHarness(t)
+		h.MockStore.ExpectedCalls = nil
+		h.MockHA.EXPECT().ListUpdates().Return([]homeassistant.UpdateEntity{pending("update.a", "1", "2")}, nil)
+		h.MockStore.EXPECT().RecordVersionSightings(mock.Anything, t0, []store.VersionSighting{
+			{EntityID: "update.a", Version: "2"},
+		}).Return(nil).Once()
+
+		require.NoError(t, h.refreshEntities(ctx))
 	})
 }
 
