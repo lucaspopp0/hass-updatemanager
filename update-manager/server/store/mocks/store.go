@@ -333,6 +333,68 @@ func (_c *MockStore_GetUpdateConfig_Call) RunAndReturn(run func(ctx context.Cont
 	return _c
 }
 
+// ListUpdateChecks provides a mock function for the type MockStore
+func (_mock *MockStore) ListUpdateChecks(ctx context.Context) ([]store.UpdateCheck, error) {
+	ret := _mock.Called(ctx)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListUpdateChecks")
+	}
+
+	var r0 []store.UpdateCheck
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context) ([]store.UpdateCheck, error)); ok {
+		return returnFunc(ctx)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context) []store.UpdateCheck); ok {
+		r0 = returnFunc(ctx)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]store.UpdateCheck)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context) error); ok {
+		r1 = returnFunc(ctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockStore_ListUpdateChecks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListUpdateChecks'
+type MockStore_ListUpdateChecks_Call struct {
+	*mock.Call
+}
+
+// ListUpdateChecks is a helper method to define mock.On call
+//   - ctx context.Context
+func (_e *MockStore_Expecter) ListUpdateChecks(ctx any) *MockStore_ListUpdateChecks_Call {
+	return &MockStore_ListUpdateChecks_Call{Call: _e.mock.On("ListUpdateChecks", ctx)}
+}
+
+func (_c *MockStore_ListUpdateChecks_Call) Run(run func(ctx context.Context)) *MockStore_ListUpdateChecks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_ListUpdateChecks_Call) Return(updateChecks []store.UpdateCheck, err error) *MockStore_ListUpdateChecks_Call {
+	_c.Call.Return(updateChecks, err)
+	return _c
+}
+
+func (_c *MockStore_ListUpdateChecks_Call) RunAndReturn(run func(ctx context.Context) ([]store.UpdateCheck, error)) *MockStore_ListUpdateChecks_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ListUpdateConfigs provides a mock function for the type MockStore
 func (_mock *MockStore) ListUpdateConfigs(ctx context.Context) ([]store.UpdateConfig, error) {
 	ret := _mock.Called(ctx)
@@ -391,6 +453,63 @@ func (_c *MockStore_ListUpdateConfigs_Call) Return(updateConfigs []store.UpdateC
 }
 
 func (_c *MockStore_ListUpdateConfigs_Call) RunAndReturn(run func(ctx context.Context) ([]store.UpdateConfig, error)) *MockStore_ListUpdateConfigs_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// RecordUpdateChecks provides a mock function for the type MockStore
+func (_mock *MockStore) RecordUpdateChecks(ctx context.Context, checks []store.UpdateCheck) error {
+	ret := _mock.Called(ctx, checks)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordUpdateChecks")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, []store.UpdateCheck) error); ok {
+		r0 = returnFunc(ctx, checks)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockStore_RecordUpdateChecks_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordUpdateChecks'
+type MockStore_RecordUpdateChecks_Call struct {
+	*mock.Call
+}
+
+// RecordUpdateChecks is a helper method to define mock.On call
+//   - ctx context.Context
+//   - checks []store.UpdateCheck
+func (_e *MockStore_Expecter) RecordUpdateChecks(ctx any, checks any) *MockStore_RecordUpdateChecks_Call {
+	return &MockStore_RecordUpdateChecks_Call{Call: _e.mock.On("RecordUpdateChecks", ctx, checks)}
+}
+
+func (_c *MockStore_RecordUpdateChecks_Call) Run(run func(ctx context.Context, checks []store.UpdateCheck)) *MockStore_RecordUpdateChecks_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 []store.UpdateCheck
+		if args[1] != nil {
+			arg1 = args[1].([]store.UpdateCheck)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockStore_RecordUpdateChecks_Call) Return(err error) *MockStore_RecordUpdateChecks_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockStore_RecordUpdateChecks_Call) RunAndReturn(run func(ctx context.Context, checks []store.UpdateCheck) error) *MockStore_RecordUpdateChecks_Call {
 	_c.Call.Return(run)
 	return _c
 }

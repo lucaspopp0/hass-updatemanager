@@ -4,6 +4,7 @@ import (
 	"context"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -83,4 +84,40 @@ func TestDefaultRefreshCadence(t *testing.T) {
 	got, err = s.GetDefaultRefreshCadence(ctx)
 	require.NoError(t, err)
 	require.Equal(t, "2d", got)
+}
+
+func TestUpdateChecks(t *testing.T) {
+	ctx := context.Background()
+
+	t.Run("empty", func(t *testing.T) {
+		s := openTest(t)
+
+		got, err := s.ListUpdateChecks(ctx)
+		require.NoError(t, err)
+		require.Empty(t, got)
+	})
+
+	t.Run("upsert and list", func(t *testing.T) {
+		s := openTest(t)
+		at := time.Date(2026, 12, 14, 10, 0, 0, 0, time.UTC)
+
+		require.NoError(t, s.RecordUpdateChecks(ctx, []UpdateCheck{
+			{EntityID: "update.b", LastCheckedAt: at},
+			{EntityID: "update.a", LastCheckedAt: at, LastError: "boom", FailureCount: 2},
+		}))
+
+		got, err := s.ListUpdateChecks(ctx)
+		require.NoError(t, err)
+		require.Equal(t, []UpdateCheck{
+			{EntityID: "update.a", LastCheckedAt: at, LastError: "boom", FailureCount: 2},
+			{EntityID: "update.b", LastCheckedAt: at},
+		}, got)
+
+		later := at.Add(time.Hour)
+		require.NoError(t, s.RecordUpdateChecks(ctx, []UpdateCheck{{EntityID: "update.a", LastCheckedAt: later}}))
+
+		got, err = s.ListUpdateChecks(ctx)
+		require.NoError(t, err)
+		require.Equal(t, UpdateCheck{EntityID: "update.a", LastCheckedAt: later}, got[0])
+	})
 }

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"time"
 
 	"modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
@@ -149,4 +150,62 @@ func (s *SQLite) SetDefaultRefreshCadence(ctx context.Context, cadence string) e
 		defaultRefreshCadenceKey, cadence)
 
 	return err
+}
+
+func (s *SQLite) ListUpdateChecks(ctx context.Context) ([]UpdateCheck, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT entity_id, last_checked_at, COALESCE(last_error, ''), failure_count FROM update_checks ORDER BY entity_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	checks := []UpdateCheck{}
+
+	for rows.Next() {
+		var (
+			c  UpdateCheck
+			at string
+		)
+
+		if err := rows.Scan(&c.EntityID, &at, &c.LastError, &c.FailureCount); err != nil {
+			return nil, err
+		}
+
+		c.LastCheckedAt, err = time.Parse(time.RFC3339, at)
+		if err != nil {
+			return nil, fmt.Errorf("parse last_checked_at for %q: %w", c.EntityID, err)
+		}
+
+		checks = append(checks, c)
+	}
+
+	return checks, rows.Err()
+}
+
+func (s *SQLite) RecordUpdateChecks(ctx context.Context, checks []UpdateCheck) error {
+	if len(checks) == 0 {
+		return nil
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	for _, c := range checks {
+		_, err := tx.ExecContext(ctx, `
+INSERT INTO update_checks (entity_id, last_checked_at, last_error, failure_count)
+VALUES (?, ?, NULLIF(?, ''), ?)
+ON CONFLICT(entity_id) DO UPDATE SET
+    last_checked_at = excluded.last_checked_at,
+    last_error      = excluded.last_error,
+    failure_count   = excluded.failure_count`,
+			c.EntityID, c.LastCheckedAt.UTC().Format(time.RFC3339), c.LastError, c.FailureCount)
+		if err != nil {
+			return err
+		}
+	}
+
+	return tx.Commit()
 }

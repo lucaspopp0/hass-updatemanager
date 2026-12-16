@@ -4,6 +4,7 @@ package store
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 var (
@@ -15,6 +16,15 @@ var (
 type UpdateConfig struct {
 	EntityID       string
 	RefreshCadence string
+}
+
+// UpdateCheck is the recorded outcome of the latest check request for an entity.
+type UpdateCheck struct {
+	EntityID      string
+	LastCheckedAt time.Time
+	// LastError is empty after a successful check.
+	LastError    string
+	FailureCount int
 }
 
 // DefaultRefreshCadence is used when no default has been saved.
@@ -45,6 +55,13 @@ type Store interface {
 	GetDefaultRefreshCadence(ctx context.Context) (string, error)
 
 	SetDefaultRefreshCadence(ctx context.Context, cadence string) error
+
+	// ListUpdateChecks returns the check state of every entity, ordered by
+	// entity ID.
+	ListUpdateChecks(ctx context.Context) ([]UpdateCheck, error)
+
+	// RecordUpdateChecks upserts the given check states in one transaction.
+	RecordUpdateChecks(ctx context.Context, checks []UpdateCheck) error
 
 	Close() error
 }

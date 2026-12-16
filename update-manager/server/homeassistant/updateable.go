@@ -3,6 +3,7 @@ package homeassistant
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 )
 
@@ -82,4 +83,34 @@ func (c *apiClient) InstallUpdates(entityIDs []string) error {
 	})
 
 	return err
+}
+
+// CheckForUpdates asks Home Assistant to re-check the given entities for a new
+// version (homeassistant.update_entity). Home Assistant debounces the refresh
+// of Supervisor-backed entities, so their state may lag the call.
+func (c *apiClient) CheckForUpdates(entityIDs []string) error {
+	resp, err := c.CallService("homeassistant/update_entity", map[string]any{
+		"entity_id": entityIDs,
+	})
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 300 {
+		body, _ := io.ReadAll(resp.Body)
+		return &HTTPError{StatusCode: resp.StatusCode, Body: string(body)}
+	}
+
+	return nil
+}
+
+// HTTPError is returned when Home Assistant answers with an error status.
+type HTTPError struct {
+	StatusCode int
+	Body       string
+}
+
+func (e *HTTPError) Error() string {
+	return fmt.Sprintf("%v error: %s", e.StatusCode, e.Body)
 }

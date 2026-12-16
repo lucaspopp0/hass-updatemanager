@@ -115,6 +115,57 @@ func (_c *MockAPI_CallService_Call) RunAndReturn(run func(servicePath string, pa
 	return _c
 }
 
+// CheckForUpdates provides a mock function for the type MockAPI
+func (_mock *MockAPI) CheckForUpdates(entityIDs []string) error {
+	ret := _mock.Called(entityIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CheckForUpdates")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func([]string) error); ok {
+		r0 = returnFunc(entityIDs)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockAPI_CheckForUpdates_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CheckForUpdates'
+type MockAPI_CheckForUpdates_Call struct {
+	*mock.Call
+}
+
+// CheckForUpdates is a helper method to define mock.On call
+//   - entityIDs []string
+func (_e *MockAPI_Expecter) CheckForUpdates(entityIDs any) *MockAPI_CheckForUpdates_Call {
+	return &MockAPI_CheckForUpdates_Call{Call: _e.mock.On("CheckForUpdates", entityIDs)}
+}
+
+func (_c *MockAPI_CheckForUpdates_Call) Run(run func(entityIDs []string)) *MockAPI_CheckForUpdates_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []string
+		if args[0] != nil {
+			arg0 = args[0].([]string)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockAPI_CheckForUpdates_Call) Return(err error) *MockAPI_CheckForUpdates_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockAPI_CheckForUpdates_Call) RunAndReturn(run func(entityIDs []string) error) *MockAPI_CheckForUpdates_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Execute provides a mock function for the type MockAPI
 func (_mock *MockAPI) Execute(entityID string) (*http.Response, error) {
 	ret := _mock.Called(entityID)
