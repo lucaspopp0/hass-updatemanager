@@ -109,7 +109,7 @@
       }
     }
 
-    // Radix Themes picks light/dark from a class on <html>; `ha-themed` tells
+    // The theme picks light/dark from a class on <html>; `ha-themed` tells
     // ha-theme.css that HA's variables were copied (so it can derive accent tints).
     var scheme = dark ? "dark" : "light"
     root.classList.toggle("dark", dark)

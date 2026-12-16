@@ -7,7 +7,7 @@ export const wrapRootElement: GatsbySSR["wrapRootElement"] = ({ element }) => (
   <Root>{element}</Root>
 )
 
-// Blocking script so the Home Assistant theme and the light/dark class Radix Themes
+// Blocking script so the Home Assistant theme and the light/dark class the theme
 // reads from <html> are set before first paint. It falls back to the OS-level
 // prefers-color-scheme when the site isn't running inside Home Assistant.
 export const onRenderBody: GatsbySSR["onRenderBody"] = ({ setHeadComponents }) => {
