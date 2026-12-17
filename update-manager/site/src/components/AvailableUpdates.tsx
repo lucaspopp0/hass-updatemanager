@@ -17,15 +17,8 @@ import {
 } from "@mui/material"
 import SystemUpdateAltIcon from "@mui/icons-material/SystemUpdateAlt"
 
-import { installUpdate, listUpdates, Update } from "../apiClient"
+import { installUpdate, Update } from "../apiClient"
 import { formatScheduled } from "./labels"
-
-// The list is polled rather than streamed: Home Assistant ingress proxies plain
-// requests reliably, and the installs we show take seconds to minutes.
-// Poll quickly while something installs, and slowly otherwise so installs
-// started elsewhere (HA, the auto-installer) show up without a reload.
-const POLL_INSTALLING_MS = 2000
-const POLL_IDLE_MS = 30000
 
 function ScheduleCell({ update }: { update: Update }) {
   if (update.inProgress) {
@@ -69,28 +62,13 @@ function ScheduleCell({ update }: { update: Update }) {
   )
 }
 
-const AvailableUpdates: React.FC = () => {
-  const [updates, setUpdates] = React.useState<Update[] | null>(null)
-  const [error, setError] = React.useState<string | null>(null)
+const AvailableUpdates: React.FC<{ updates: Update[] | null; error: string | null; load: () => void }> = ({
+  updates,
+  error,
+  load,
+}) => {
   const [installError, setInstallError] = React.useState<string | null>(null)
   const [starting, setStarting] = React.useState<Set<string>>(new Set())
-
-  const load = React.useCallback(() => {
-    listUpdates()
-      .then(all => {
-        setUpdates(all.filter(u => u.updateAvailable || u.inProgress))
-        setError(null)
-      })
-      .catch(err => setError(String(err)))
-  }, [])
-
-  React.useEffect(load, [load])
-
-  const installing = updates?.some(u => u.inProgress) ?? false
-  React.useEffect(() => {
-    const timer = setInterval(load, installing ? POLL_INSTALLING_MS : POLL_IDLE_MS)
-    return () => clearInterval(timer)
-  }, [installing, load])
 
   const updateNow = async (u: Update) => {
     setInstallError(null)
