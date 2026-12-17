@@ -18,6 +18,7 @@ import {
   MenuItem,
   Paper,
   Select,
+  Menu,
   Stack,
   Table,
   TableBody,
@@ -30,6 +31,7 @@ import {
   Tabs,
   Typography,
 } from "@mui/material"
+import AddIcon from "@mui/icons-material/Add"
 import EditIcon from "@mui/icons-material/Edit"
 
 import {
@@ -90,6 +92,12 @@ function installStyleItems() {
 type Section = "install" | "check"
 export type SettingsSection = Section
 
+// Whether a config overrides any of the defaults that the given section edits
+function hasOverride(section: Section, config: EntityConfig | undefined): boolean {
+  if (!config) return false
+  return section === "check" ? config.cadence !== undefined : config.minAge !== undefined || config.installStyle !== undefined
+}
+
 type EditDialogProps = {
   section: Section
   update: Update | null
@@ -113,26 +121,22 @@ const EditDialog: React.FC<EditDialogProps> = ({ section, update, config, defaul
     setError(null)
   }, [update, config])
 
-  const save = async () => {
+  // Removing the override is saving with every field of this section back at its default
+  const save = async (remove = false) => {
     if (!update) return
 
     setSaving(true)
     setError(null)
+
+    const pick = <T extends string>(v: string): T | undefined => (remove || v === USE_DEFAULT ? undefined : (v as T))
 
     try {
       // The API replaces the whole config, so the fields this section doesn't edit are carried over unchanged
       await saveConfig(
         update.entityId,
         section === "check"
-          ? {
-              ...config,
-              cadence: cadence === USE_DEFAULT ? undefined : (cadence as Cadence),
-            }
-          : {
-              ...config,
-              minAge: minAge === USE_DEFAULT ? undefined : (minAge as MinAge),
-              installStyle: installStyle === USE_DEFAULT ? undefined : (installStyle as InstallStyle),
-            },
+          ? { ...config, cadence: pick<Cadence>(cadence) }
+          : { ...config, minAge: pick<MinAge>(minAge), installStyle: pick<InstallStyle>(installStyle) },
         config !== undefined,
       )
       onSaved()
@@ -205,12 +209,17 @@ const EditDialog: React.FC<EditDialogProps> = ({ section, update, config, defaul
         )}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
+        {hasOverride(section, config) && (
+          <Button color="error" onClick={() => save(true)} disabled={saving} sx={{ mr: "auto" }}>
+            Remove override
+          </Button>
+        )}
         <Button color="inherit" onClick={onClose}>
           Cancel
         </Button>
         <Button
           variant="contained"
-          onClick={save}
+          onClick={() => save()}
           disabled={saving}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : undefined}
         >
@@ -240,6 +249,7 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ section, onSectionChange })
     update: Update
   } | null>(null)
   const [defaultError, setDefaultError] = React.useState<string | null>(null)
+  const [addMenu, setAddMenu] = React.useState<HTMLElement | null>(null)
 
   const load = React.useCallback(() => {
     Promise.all([listUpdates(), listConfigs(), getDefaults()])
@@ -283,33 +293,58 @@ const SettingsPage: React.FC<SettingsPageProps> = ({ section, onSectionChange })
     </IconButton>
   )
 
-  const table = (head: React.ReactNode, row: (u: Update, config: EntityConfig | undefined) => React.ReactNode, section: Section) =>
-    data.updates.length === 0 ? (
-      <Typography>No update entities found.</Typography>
-    ) : (
-      <TableContainer>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <TableCell>Name</TableCell>
-              {head}
-              <TableCell />
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {data.updates.map(u => (
-              <TableRow key={u.entityId}>
-                <TableCell component="th" scope="row">
-                  {u.name || u.entityId}
-                </TableCell>
-                {row(u, data.configs[u.entityId])}
-                <TableCell align="right">{editButton(section, u)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+  const table = (head: React.ReactNode, row: (u: Update, config: EntityConfig | undefined) => React.ReactNode, section: Section) => {
+    const overridden = data.updates.filter(u => hasOverride(section, data.configs[u.entityId]))
+    const available = data.updates.filter(u => !hasOverride(section, data.configs[u.entityId]))
+
+    return (
+      <>
+        {overridden.length === 0 ? (
+          <Typography color="text.secondary">No overrides. Every entity uses the defaults.</Typography>
+        ) : (
+          <TableContainer>
+            <Table>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Name</TableCell>
+                  {head}
+                  <TableCell />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {overridden.map(u => (
+                  <TableRow key={u.entityId}>
+                    <TableCell component="th" scope="row">
+                      {u.name || u.entityId}
+                    </TableCell>
+                    {row(u, data.configs[u.entityId])}
+                    <TableCell align="right">{editButton(section, u)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+
+        <Button startIcon={<AddIcon />} sx={{ mt: 1 }} disabled={available.length === 0} onClick={e => setAddMenu(e.currentTarget)}>
+          Add override
+        </Button>
+        <Menu anchorEl={addMenu} open={addMenu !== null} onClose={() => setAddMenu(null)} slotProps={{ paper: { sx: { maxHeight: 360 } } }}>
+          {available.map(u => (
+            <MenuItem
+              key={u.entityId}
+              onClick={() => {
+                setAddMenu(null)
+                setEditing({ section, update: u })
+              }}
+            >
+              {u.name || u.entityId}
+            </MenuItem>
+          ))}
+        </Menu>
+      </>
     )
+  }
 
   return (
     <>
