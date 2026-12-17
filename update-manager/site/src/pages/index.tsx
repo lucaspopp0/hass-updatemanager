@@ -54,12 +54,14 @@ const IndexPage: React.FC<PageProps> = () => {
                     <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
                       {t.label}
                       {/* Rendered inline (not overlaid) because Tab clips overflowing content */}
-                      <Badge
-                        badgeContent={count}
-                        color="primary"
-                        max={99}
-                        sx={{ "& .MuiBadge-badge": { position: "static", transform: "none" } }}
-                      />
+                      {count > 0 && (
+                        <Badge
+                          badgeContent={count}
+                          color="primary"
+                          max={99}
+                          sx={{ "& .MuiBadge-badge": { position: "static", transform: "none" } }}
+                        />
+                      )}
                     </Box>
                   ) : (
                     t.label

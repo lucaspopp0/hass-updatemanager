@@ -1,8 +1,11 @@
-# v0.1.28
- * [`94d5eb7b`](https://github.com/lucaspopp0/hass-updatemanager/commit/94d5eb7b) Simplify release: release every push to main (#68)
+# v0.1.29
+ * [`9eec48b4`](https://github.com/lucaspopp0/hass-updatemanager/commit/9eec48b4) Remove count badge when there are no updates (#69)
 
+
+# v0.1.28
 
 # v0.1.27
+ * [`94d5eb7b`](https://github.com/lucaspopp0/hass-updatemanager/commit/94d5eb7b) Simplify release: release every push to main (#68)
  * [`59308885`](https://github.com/lucaspopp0/hass-updatemanager/commit/59308885) Add update count badge to Available Updates tab (#67)
 
 # v0.1.26
