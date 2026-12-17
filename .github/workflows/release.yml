@@ -1,0 +1,216 @@
+name: release
+
+# Releases every push to main: computes the next version, builds and pushes the
+# images, then merges main into release (the release branch) as a single commit
+# that carries the version bump, and tags and releases it.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+  id-token: write
+  packages: write
+
+defaults:
+  run:
+    shell: bash
+
+# Promotions must not interleave: each one builds on the previous release.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+
+  # Compute the next version, so we can build and push the images before updating the release branch
+  compute-version:
+    runs-on: ubuntu-latest
+    outputs:
+      previous-version-tag: ${{ steps.output-tags.outputs.previous-version-tag }}
+      next-major-tag: ${{ steps.output-tags.outputs.next-major-tag }}
+      next-minor-tag: ${{ steps.output-tags.outputs.next-minor-tag }}
+      next-patch-tag: ${{ steps.output-tags.outputs.next-patch-tag }}
+    steps:
+      -
+        name: Require running from main
+        run: |
+          if [[ "${GITHUB_REF_NAME}" != "main" ]]; then
+            echo "::error ::This workflow must be run from main, not ${GITHUB_REF_NAME}"
+            exit 1
+          fi
+      -
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      -
+        name: Compute next version
+        id: version
+        uses: paulhatch/semantic-version@v6.0.7
+        with:
+          tag_prefix: v
+          bump_each_commit: true
+      -
+        name: Construct version tags
+        id: output-tags
+        env:
+          MAJOR: ${{ steps.version.outputs.major }}
+          MINOR: ${{ steps.version.outputs.minor }}
+          PATCH: ${{ steps.version.outputs.patch }}
+          PREVIOUS_VERSION: ${{ steps.version.outputs.previous_version }}
+        run: |
+          LATEST_MAJOR="${MAJOR}"
+          LATEST_MINOR="${MAJOR}.${MINOR}"
+          LATEST_PATCH="${MAJOR}.${MINOR}.${PATCH}"
+
+          {
+            echo "next-major-tag=v$LATEST_MAJOR";
+            echo "next-minor-tag=v$LATEST_MINOR";
+            echo "next-patch-tag=v$LATEST_PATCH";
+            echo "previous-version-tag=v$PREVIOUS_VERSION";
+          } | tee -a "$GITHUB_OUTPUT"
+
+  # Images are pushed before release is updated, so release never advertises a
+  # version whose images don't exist yet. release's only differences from main are
+  # the bot-owned files, so building main's commit gives the same image.
+  docker-build:
+    needs: compute-version
+    uses: ./.github/workflows/docker-build.yml
+    with:
+      ref: ${{ github.sha }}
+      version: ${{ needs.compute-version.outputs.next-patch-tag }}
+      push: true
+    secrets: inherit
+
+  # Merges main, bumps the version and changelog, commits once, then pushes,
+  # tags and releases.
+  release:
+    needs:
+      - compute-version
+      - docker-build
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ubuntu-latest
+    outputs:
+      update-sha: ${{ steps.commit.outputs.commit-hash }}
+    env:
+      MAJOR_TAG: ${{ needs.compute-version.outputs.next-major-tag }}
+      MINOR_TAG: ${{ needs.compute-version.outputs.next-minor-tag }}
+      PATCH_TAG: ${{ needs.compute-version.outputs.next-patch-tag }}
+    steps:
+      -
+        uses: actions/create-github-app-token@v3
+        id: app-token
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+      -
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          token: ${{ steps.app-token.outputs.token }}
+          fetch-depth: 0
+      -
+        name: Configure git
+        run: |
+          git config --global \
+            user.name 'lucaspopp0-bot[bot]'
+
+          git config --global \
+            user.email 'lucaspopp0-bot[bot]@users.noreply.github.com'
+      -
+        name: Merge main into release
+        run: |
+          # Checkout current ref
+          git fetch --all
+          git checkout release
+          
+          # Merge main into release, but don't commit yet
+          git fetch origin main
+          git merge --no-ff --no-commit "${GITHUB_SHA}"
+      -
+        name: Update config.yml
+        run: |
+          WITHOUT_PREFIX="${PATCH_TAG#v}" \
+            yq -i \
+              '.version = env(WITHOUT_PREFIX)' \
+              ./update-manager/config.yml
+      -
+        name: Update CHANGELOG.md
+        env:
+          VERSION_TAG: ${{ needs.compute-version.outputs.next-patch-tag }}
+        run: |
+          ./update-manager/scripts/changelog.sh \
+            | tee update-manager/CHANGELOG.md
+      -
+        name: Commit changes and push
+        id: commit
+        run: |
+          git add .
+
+          if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
+            # The subject stays "[bot] vX" so the changelog can find the release
+            SUBJECTS=$(git log --no-merges --format='%s' HEAD..MERGE_HEAD | head -n 50)
+            COUNT=$(printf '%s\n' "$SUBJECTS" | wc -l)
+            {
+              echo "[bot] ${PATCH_TAG}"
+              echo
+              echo "Promote ${COUNT} commits from main"
+              echo
+              printf '%s\n' "$SUBJECTS" | sed 's/^/* /'
+            } > "$RUNNER_TEMP/commit-message"
+            git commit -F "$RUNNER_TEMP/commit-message"
+          else
+            git commit -m "[bot] ${PATCH_TAG}"
+          fi
+
+          # Output commit hash
+          COMMIT_HASH=$(git show --no-patch --format="%h")
+          echo "commit-hash=$COMMIT_HASH" | tee -a "$GITHUB_OUTPUT"
+
+          # Push commit
+          git push
+
+      -
+        # Tags point at the promoted main commit, not the bump commit on release
+        name: Update tags
+        env:
+          TAG_TARGET: ${{ github.sha }}
+        run: |
+          tags=("$MAJOR_TAG" "$MINOR_TAG" "$PATCH_TAG")
+          for tag in "${tags[@]}"; do
+            echo "::group::Pointing tag ${tag} to $(git rev-parse --short "$TAG_TARGET")"
+            
+            # Delete the remote tag
+            git push --delete origin "$tag" || true
+
+            # Delete the local tag
+            git tag --delete "$tag" 2> /dev/null || true
+            
+            # Create a new tag
+            git tag "$tag" "$TAG_TARGET"
+
+            echo "::endgroup::"
+          done
+
+          # Push all tags to the remote
+          git push --tags
+      -
+        name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREVIOUS_VERSION_TAG: ${{ needs.compute-version.outputs.previous-version-tag }}
+        run: |
+          # Delete the existing release, if there is one already
+          if gh release view "${PATCH_TAG}" > /dev/null 2>&1; then
+            gh release delete "${PATCH_TAG}" -y
+          fi
+
+          # Create a new release with notes generated from the previous version tag
+          gh release create ${PATCH_TAG} \
+            --title "${PATCH_TAG}" \
+            --generate-notes \
+            --notes-start-tag "${PREVIOUS_VERSION_TAG}"
