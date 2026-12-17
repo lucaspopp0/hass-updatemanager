@@ -16,11 +16,8 @@ import {
 } from "@mui/material"
 import SystemUpdateAltIcon from "@mui/icons-material/SystemUpdateAlt"
 
-import { installUpdate, listUpdates, Update } from "../apiClient"
+import { installUpdate, Update } from "../apiClient"
 import { formatScheduled } from "./labels"
-
-// How often the list refreshes while an install is running
-const POLL_MS = 5000
 
 function ScheduleCell({ update }: { update: Update }) {
   if (update.inProgress) {
@@ -51,29 +48,13 @@ function ScheduleCell({ update }: { update: Update }) {
   )
 }
 
-const AvailableUpdates: React.FC = () => {
-  const [updates, setUpdates] = React.useState<Update[] | null>(null)
-  const [error, setError] = React.useState<string | null>(null)
+const AvailableUpdates: React.FC<{ updates: Update[] | null; error: string | null; load: () => void }> = ({
+  updates,
+  error,
+  load,
+}) => {
   const [installError, setInstallError] = React.useState<string | null>(null)
   const [starting, setStarting] = React.useState<Set<string>>(new Set())
-
-  const load = React.useCallback(() => {
-    listUpdates()
-      .then(all => {
-        setUpdates(all.filter(u => u.updateAvailable || u.inProgress))
-        setError(null)
-      })
-      .catch(err => setError(String(err)))
-  }, [])
-
-  React.useEffect(load, [load])
-
-  const installing = updates?.some(u => u.inProgress) ?? false
-  React.useEffect(() => {
-    if (!installing) return
-    const timer = setInterval(load, POLL_MS)
-    return () => clearInterval(timer)
-  }, [installing, load])
 
   const updateNow = async (u: Update) => {
     setInstallError(null)
