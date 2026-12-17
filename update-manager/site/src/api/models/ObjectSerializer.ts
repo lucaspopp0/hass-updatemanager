@@ -14,7 +14,7 @@ import { ListUpdateConfigsResponseBody } from '../models/ListUpdateConfigsRespon
 import { ListUpdateablesResponseBody } from '../models/ListUpdateablesResponseBody';
 import { PingResponseBody } from '../models/PingResponseBody';
 import { Settings , SettingsDefaultInstallStyleEnum  , SettingsDefaultMinAgeEnum  , SettingsDefaultRefreshCadenceEnum     } from '../models/Settings';
-import { Update, UpdateAutoInstallEnum     , UpdateInstallStyleEnum        } from '../models/Update';
+import { Update, UpdateAutoInstallEnum     , UpdateInstallStyleEnum         } from '../models/Update';
 import { UpdateConfig  , UpdateConfigInstallStyleEnum  , UpdateConfigMinAgeEnum  , UpdateConfigRefreshCadenceEnum   } from '../models/UpdateConfig';
 import { UpdateConfigInput , UpdateConfigInputInstallStyleEnum  , UpdateConfigInputMinAgeEnum  , UpdateConfigInputRefreshCadenceEnum   } from '../models/UpdateConfigInput';
 
