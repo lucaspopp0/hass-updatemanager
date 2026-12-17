@@ -207,6 +207,12 @@ components:
           type: string
         name:
           type: string
+        progress:
+          description: Install progress in percent while installing; absent when the integration does not report it
+          format: int64
+          maximum: 100
+          minimum: 0
+          type: integer
         scheduledAt:
           description: 'When the update is expected to install: the first maintenance window once it is eligible, or when it becomes eligible for the immediate install style. Absent when manual, not yet seen, or no update is available'
           format: date-time

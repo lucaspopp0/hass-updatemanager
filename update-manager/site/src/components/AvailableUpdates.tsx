@@ -5,6 +5,7 @@ import {
   Button,
   Chip,
   CircularProgress,
+  LinearProgress,
   Table,
   TableBody,
   TableCell,
@@ -21,7 +22,20 @@ import { formatScheduled } from "./labels"
 
 function ScheduleCell({ update }: { update: Update }) {
   if (update.inProgress) {
-    return <Chip size="small" color="info" label="Installing…" />
+    const hasPercent = update.progress !== undefined
+    return (
+      <Box sx={{ minWidth: 140 }}>
+        <Typography variant="body2" color="info.main">
+          {hasPercent ? `Installing… ${update.progress}%` : "Installing…"}
+        </Typography>
+        <LinearProgress
+          variant={hasPercent ? "determinate" : "indeterminate"}
+          value={update.progress}
+          sx={{ mt: 0.5 }}
+          aria-label={`Install progress for ${update.name || update.entityId}`}
+        />
+      </Box>
+    )
   }
 
   if (update.autoInstall === "manual") {

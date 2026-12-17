@@ -19,10 +19,17 @@ const update = (id, name, installed, latest, extra = {}) => ({
 
 // Edit freely to cover the states your PR changes (long names, many rows, none pending).
 const states = [
-  update("home_assistant_core_update", "Home Assistant Core", "2025.1.0", "2025.2.1"),
+  update("home_assistant_core_update", "Home Assistant Core", "2025.1.0", "2025.2.1", {
+    in_progress: true,
+    update_percentage: 42,
+  }),
   update("home_assistant_operating_system_update", "Home Assistant Operating System", "14.0", "14.1"),
   update("home_assistant_supervisor_update", "Home Assistant Supervisor", "2025.01.0", "2025.01.0"),
-  update("studio_code_server_update", "Studio Code Server", "5.17.3", "5.18.0"),
+  // Installing, but the integration reports no percentage
+  update("studio_code_server_update", "Studio Code Server", "5.17.3", "5.18.0", {
+    in_progress: true,
+    update_percentage: null,
+  }),
   update("mosquitto_broker_update", "Mosquitto broker", "6.4.1", "6.4.1"),
   update("zigbee2mqtt_update", "Zigbee2MQTT", "1.42.0", "2.0.0"),
 ]
