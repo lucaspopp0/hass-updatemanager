@@ -85,7 +85,10 @@ function installStyleItems() {
   ))
 }
 
+type Section = "install" | "check"
+
 type EditDialogProps = {
+  section: Section
   update: Update | null
   config: EntityConfig | undefined
   defaults: Defaults
@@ -93,7 +96,7 @@ type EditDialogProps = {
   onSaved: () => void
 }
 
-const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClose, onSaved }) => {
+const EditDialog: React.FC<EditDialogProps> = ({ section, update, config, defaults, onClose, onSaved }) => {
   const [cadence, setCadence] = React.useState<string>(USE_DEFAULT)
   const [minAge, setMinAge] = React.useState<string>(USE_DEFAULT)
   const [installStyle, setInstallStyle] = React.useState<string>(USE_DEFAULT)
@@ -114,13 +117,19 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClo
     setError(null)
 
     try {
+      // The API replaces the whole config, so the fields this section doesn't edit are carried over unchanged
       await saveConfig(
         update.entityId,
-        {
-          cadence: cadence === USE_DEFAULT ? undefined : (cadence as Cadence),
-          minAge: minAge === USE_DEFAULT ? undefined : (minAge as MinAge),
-          installStyle: installStyle === USE_DEFAULT ? undefined : (installStyle as InstallStyle),
-        },
+        section === "check"
+          ? {
+              ...config,
+              cadence: cadence === USE_DEFAULT ? undefined : (cadence as Cadence),
+            }
+          : {
+              ...config,
+              minAge: minAge === USE_DEFAULT ? undefined : (minAge as MinAge),
+              installStyle: installStyle === USE_DEFAULT ? undefined : (installStyle as InstallStyle),
+            },
         config !== undefined,
       )
       onSaved()
@@ -137,57 +146,53 @@ const EditDialog: React.FC<EditDialogProps> = ({ update, config, defaults, onClo
       <DialogTitle>{update?.name || update?.entityId}</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 3 }}>
-          How often to check for updates, and when to install them automatically.
+          {section === "check" ? "How often to check for updates." : "When to install updates automatically."}
         </DialogContentText>
 
         <Stack spacing={3}>
-          <FormControl fullWidth>
-            <InputLabel id="edit-cadence-label">Check frequency</InputLabel>
-            <Select
-              labelId="edit-cadence-label"
-              label="Check frequency"
-              value={cadence}
-              onChange={e => setCadence(e.target.value)}
-            >
-              <MenuItem value={USE_DEFAULT}>Use default ({defaults.cadence})</MenuItem>
-              <Divider />
-              {cadenceItems()}
-            </Select>
-          </FormControl>
+          {section === "check" && (
+            <FormControl fullWidth>
+              <InputLabel id="edit-cadence-label">Check frequency</InputLabel>
+              <Select labelId="edit-cadence-label" label="Check frequency" value={cadence} onChange={e => setCadence(e.target.value)}>
+                <MenuItem value={USE_DEFAULT}>Use default ({defaults.cadence})</MenuItem>
+                <Divider />
+                {cadenceItems()}
+              </Select>
+            </FormControl>
+          )}
 
-          <FormControl fullWidth>
-            <InputLabel id="edit-min-age-label">Wait before installing</InputLabel>
-            <Select
-              labelId="edit-min-age-label"
-              label="Wait before installing"
-              value={minAge}
-              onChange={e => setMinAge(e.target.value)}
-            >
-              <MenuItem value={USE_DEFAULT}>Use default ({defaults.minAge})</MenuItem>
-              <Divider />
-              {minAgeItems()}
-            </Select>
-            <FormHelperText>
-              A version is installed once it has been available this long. A newer release restarts the wait.
-            </FormHelperText>
-          </FormControl>
+          {section === "install" && (
+            <FormControl fullWidth>
+              <InputLabel id="edit-min-age-label">Wait before installing</InputLabel>
+              <Select labelId="edit-min-age-label" label="Wait before installing" value={minAge} onChange={e => setMinAge(e.target.value)}>
+                <MenuItem value={USE_DEFAULT}>Use default ({defaults.minAge})</MenuItem>
+                <Divider />
+                {minAgeItems()}
+              </Select>
+              <FormHelperText>
+                A version is installed once it has been available this long. A newer release restarts the wait.
+              </FormHelperText>
+            </FormControl>
+          )}
 
-          <FormControl fullWidth>
-            <InputLabel id="edit-install-style-label">Install style</InputLabel>
-            <Select
-              labelId="edit-install-style-label"
-              label="Install style"
-              value={installStyle}
-              onChange={e => setInstallStyle(e.target.value)}
-            >
-              <MenuItem value={USE_DEFAULT}>Use default ({INSTALL_STYLE_LABELS[defaults.installStyle]})</MenuItem>
-              <Divider />
-              {installStyleItems()}
-            </Select>
-            <FormHelperText>
-              {INSTALL_STYLE_HELP[(installStyle === USE_DEFAULT ? defaults.installStyle : installStyle) as InstallStyle]}
-            </FormHelperText>
-          </FormControl>
+          {section === "install" && (
+            <FormControl fullWidth>
+              <InputLabel id="edit-install-style-label">Install style</InputLabel>
+              <Select
+                labelId="edit-install-style-label"
+                label="Install style"
+                value={installStyle}
+                onChange={e => setInstallStyle(e.target.value)}
+              >
+                <MenuItem value={USE_DEFAULT}>Use default ({INSTALL_STYLE_LABELS[defaults.installStyle]})</MenuItem>
+                <Divider />
+                {installStyleItems()}
+              </Select>
+              <FormHelperText>
+                {INSTALL_STYLE_HELP[(installStyle === USE_DEFAULT ? defaults.installStyle : installStyle) as InstallStyle]}
+              </FormHelperText>
+            </FormControl>
+          )}
         </Stack>
 
         {error && (
@@ -222,7 +227,10 @@ type Data = {
 const SettingsPage: React.FC = () => {
   const [data, setData] = React.useState<Data | null>(null)
   const [error, setError] = React.useState<string | null>(null)
-  const [editing, setEditing] = React.useState<Update | null>(null)
+  const [editing, setEditing] = React.useState<{
+    section: Section
+    update: Update
+  } | null>(null)
   const [defaultError, setDefaultError] = React.useState<string | null>(null)
 
   const load = React.useCallback(() => {
@@ -252,50 +260,63 @@ const SettingsPage: React.FC = () => {
     ? DURATIONS
     : [...DURATIONS, defaults.maintenanceMinutes].sort((a, b) => a - b)
 
+  const select = (id: string, label: string, minWidth: number, value: string, items: React.ReactNode, onChange: (v: string) => void) => (
+    <FormControl size="small" sx={{ minWidth }}>
+      <InputLabel id={id}>{label}</InputLabel>
+      <Select labelId={id} label={label} value={value} onChange={e => onChange(e.target.value)}>
+        {items}
+      </Select>
+    </FormControl>
+  )
+
+  const editButton = (section: Section, u: Update) => (
+    <IconButton aria-label={`Edit ${section} settings for ${u.name || u.entityId}`} onClick={() => setEditing({ section, update: u })}>
+      <EditIcon fontSize="small" />
+    </IconButton>
+  )
+
+  const table = (head: React.ReactNode, row: (u: Update, config: EntityConfig | undefined) => React.ReactNode, section: Section) =>
+    data.updates.length === 0 ? (
+      <Typography>No update entities found.</Typography>
+    ) : (
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Name</TableCell>
+              {head}
+              <TableCell />
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {data.updates.map(u => (
+              <TableRow key={u.entityId}>
+                <TableCell component="th" scope="row">
+                  {u.name || u.entityId}
+                </TableCell>
+                {row(u, data.configs[u.entityId])}
+                <TableCell align="right">{editButton(section, u)}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    )
+
   return (
     <>
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-        Schedule
+      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
+        When to install updates...
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Updates are installed automatically, in the maintenance window or as soon as possible, once they have been available long enough.
-        These apply to every entity unless it has its own settings below.
       </Typography>
-      <Paper variant="outlined" sx={{ p: 2, mb: 4 }}>
+
+      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+        Maintenance window
+      </Typography>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", flexWrap: "wrap", rowGap: 2 }}>
-          <FormControl size="small" sx={{ minWidth: 240 }}>
-            <InputLabel id="default-cadence-label">Default check frequency</InputLabel>
-            <Select
-              labelId="default-cadence-label"
-              label="Default check frequency"
-              value={defaults.cadence}
-              onChange={e => changeDefaults({ ...defaults, cadence: e.target.value as Cadence })}
-            >
-              {cadenceItems()}
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 280 }}>
-            <InputLabel id="default-min-age-label">Default wait before installing</InputLabel>
-            <Select
-              labelId="default-min-age-label"
-              label="Default wait before installing"
-              value={defaults.minAge}
-              onChange={e => changeDefaults({ ...defaults, minAge: e.target.value as MinAge })}
-            >
-              {minAgeItems()}
-            </Select>
-          </FormControl>
-          <FormControl size="small" sx={{ minWidth: 280 }}>
-            <InputLabel id="default-install-style-label">Default install style</InputLabel>
-            <Select
-              labelId="default-install-style-label"
-              label="Default install style"
-              value={defaults.installStyle}
-              onChange={e => changeDefaults({ ...defaults, installStyle: e.target.value as InstallStyle })}
-            >
-              {installStyleItems()}
-            </Select>
-          </FormControl>
           <TextField
             size="small"
             type="time"
@@ -305,89 +326,111 @@ const SettingsPage: React.FC = () => {
             slotProps={{ inputLabel: { shrink: true } }}
             sx={{ minWidth: 220 }}
           />
-          <FormControl size="small" sx={{ minWidth: 200 }}>
-            <InputLabel id="maintenance-duration-label">Maintenance window lasts</InputLabel>
-            <Select
-              labelId="maintenance-duration-label"
-              label="Maintenance window lasts"
-              value={defaults.maintenanceMinutes}
-              onChange={e => changeDefaults({ ...defaults, maintenanceMinutes: Number(e.target.value) })}
-            >
-              {durations.map(d => (
-                <MenuItem key={d} value={d}>
-                  {durationLabel(d)}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
+          {select(
+            "maintenance-duration-label",
+            "Maintenance window lasts",
+            200,
+            String(defaults.maintenanceMinutes),
+            durations.map(d => (
+              <MenuItem key={d} value={String(d)}>
+                {durationLabel(d)}
+              </MenuItem>
+            )),
+            v => changeDefaults({ ...defaults, maintenanceMinutes: Number(v) }),
+          )}
         </Stack>
-        {defaultError && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            Failed to save: {defaultError}
-          </Alert>
+      </Paper>
+
+      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+        Defaults
+      </Typography>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+        <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start", flexWrap: "wrap", rowGap: 2 }}>
+          {select("default-min-age-label", "Default wait before installing", 280, defaults.minAge, minAgeItems(), v =>
+            changeDefaults({ ...defaults, minAge: v as MinAge }),
+          )}
+          {select("default-install-style-label", "Default install style", 280, defaults.installStyle, installStyleItems(), v =>
+            changeDefaults({ ...defaults, installStyle: v as InstallStyle }),
+          )}
+        </Stack>
+      </Paper>
+
+      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+        Per-entity overrides
+      </Typography>
+      <Box sx={{ mb: 5 }}>
+        {table(
+          <>
+            <TableCell>Wait before installing</TableCell>
+            <TableCell>Install style</TableCell>
+          </>,
+          (_u, config) => {
+            const minAge = config?.minAge
+            const installStyle = config?.installStyle
+
+            return (
+              <>
+                <TableCell>
+                  {MIN_AGE_LABELS[minAge ?? defaults.minAge]}
+                  {minAge === undefined && <DefaultNote />}
+                </TableCell>
+                <TableCell>
+                  {installStyle === "manual" || (installStyle === undefined && defaults.installStyle === "manual") ? (
+                    <Chip size="small" color="warning" label={INSTALL_STYLE_LABELS.manual} />
+                  ) : (
+                    INSTALL_STYLE_LABELS[installStyle ?? defaults.installStyle]
+                  )}
+                  {installStyle === undefined && <DefaultNote />}
+                </TableCell>
+              </>
+            )
+          },
+          "install",
+        )}
+      </Box>
+
+      <Divider sx={{ mb: 4 }} />
+
+      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
+        When to check for updates...
+      </Typography>
+      <Typography color="text.secondary" sx={{ mb: 2 }}>
+        How often each entity is asked to look for a new version.
+      </Typography>
+
+      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+        Default
+      </Typography>
+      <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
+        {select("default-cadence-label", "Default check frequency", 240, defaults.cadence, cadenceItems(), v =>
+          changeDefaults({ ...defaults, cadence: v as Cadence }),
         )}
       </Paper>
 
-      <Typography variant="h6" component="h2" sx={{ mb: 1 }}>
-        Per-entity settings
+      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+        Per-entity overrides
       </Typography>
-      {data.updates.length === 0 && <Typography>No update entities found.</Typography>}
-      {data.updates.length > 0 && (
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Name</TableCell>
-                <TableCell>Checks</TableCell>
-                <TableCell>Wait before installing</TableCell>
-                <TableCell>Install style</TableCell>
-                <TableCell />
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {data.updates.map(u => {
-                const config = data.configs[u.entityId]
-                const cadence = config?.cadence
-                const minAge = config?.minAge
-                const installStyle = config?.installStyle
+      {table(
+        <TableCell>Check frequency</TableCell>,
+        (_u, config) => (
+          <TableCell>
+            {CADENCE_LABELS[config?.cadence ?? defaults.cadence]}
+            {config?.cadence === undefined && <DefaultNote />}
+          </TableCell>
+        ),
+        "check",
+      )}
 
-                return (
-                  <TableRow key={u.entityId}>
-                    <TableCell component="th" scope="row">
-                      {u.name || u.entityId}
-                    </TableCell>
-                    <TableCell>
-                      {CADENCE_LABELS[cadence ?? defaults.cadence]}
-                      {cadence === undefined && <DefaultNote />}
-                    </TableCell>
-                    <TableCell>
-                      {MIN_AGE_LABELS[minAge ?? defaults.minAge]}
-                      {minAge === undefined && <DefaultNote />}
-                    </TableCell>
-                    <TableCell>
-                      {installStyle === "manual" || (installStyle === undefined && defaults.installStyle === "manual") ? (
-                        <Chip size="small" color="warning" label={INSTALL_STYLE_LABELS.manual} />
-                      ) : (
-                        INSTALL_STYLE_LABELS[installStyle ?? defaults.installStyle]
-                      )}
-                      {installStyle === undefined && <DefaultNote />}
-                    </TableCell>
-                    <TableCell align="right">
-                      <IconButton aria-label={`Edit settings for ${u.name || u.entityId}`} onClick={() => setEditing(u)}>
-                        <EditIcon fontSize="small" />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </TableContainer>
+      {defaultError && (
+        <Alert severity="error" sx={{ mt: 2 }}>
+          Failed to save: {defaultError}
+        </Alert>
       )}
 
       <EditDialog
-        update={editing}
-        config={editing ? data.configs[editing.entityId] : undefined}
+        section={editing?.section ?? "install"}
+        update={editing?.update ?? null}
+        config={editing ? data.configs[editing.update.entityId] : undefined}
         defaults={defaults}
         onClose={() => setEditing(null)}
         onSaved={load}
