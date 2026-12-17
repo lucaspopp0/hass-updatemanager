@@ -24,18 +24,4 @@ if git rev-parse -q --verify MERGE_HEAD > /dev/null; then
     exit 0
 fi
 
-if [[ -n "$COMMIT_MESSAGE" ]]; then
-    first=true
-    while IFS='' read -r line || [[ -n "$line" ]]; do
-        if [[ "$first" == "true" ]]; then
-            first=false
-            echo " * $line"
-        else
-            echo "   $line"
-        fi
-    done <<< "$COMMIT_MESSAGE"
-
-    echo ""
-fi
-
 git log HEAD~1...v0.0.6492.0 --format=' * %h %s' | format_log
