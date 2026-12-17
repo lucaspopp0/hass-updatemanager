@@ -1,6 +1,9 @@
+# v0.1.27
+ * [`59308885`](https://github.com/lucaspopp0/hass-updatemanager/commit/59308885) Add update count badge to Available Updates tab (#67)
+
+
 # v0.1.26
  * [`3154b4b5`](https://github.com/lucaspopp0/hass-updatemanager/commit/3154b4b5) Split settings into install and check sections (#66)
-
 
 # v0.1.25
  * [`16aa4041`](https://github.com/lucaspopp0/hass-updatemanager/commit/16aa4041) Add per-entity install style (manual, window, immediate) (#64)
