@@ -4,7 +4,7 @@ import { AppBar, Badge, Box, Tab, Tabs, Toolbar, Typography } from "@mui/materia
 
 import AvailableUpdates from "../components/AvailableUpdates"
 import { useUpdates } from "../components/useUpdates"
-import SettingsPage from "../components/SettingsPage"
+import SettingsPage, { type SettingsSection } from "../components/SettingsPage"
 
 const TABS = [
   { id: "updates", label: "Available Updates" },
@@ -15,26 +15,42 @@ type TabId = (typeof TABS)[number]["id"]
 
 // The tab lives in the URL hash so it survives a reload and works the same
 // behind Home Assistant's ingress path without extra pages.
-const readTab = (): TabId => {
+// Settings has sub-sections, addressed as "#settings/install" and "#settings/check".
+const readHash = (): { tab: TabId; section: SettingsSection } => {
   const hash = typeof window === "undefined" ? "" : window.location.hash.slice(1)
-  return TABS.find(t => t.id === hash)?.id ?? "updates"
+  const [id, sub] = hash.split("/")
+  return {
+    tab: TABS.find(t => t.id === id)?.id ?? "updates",
+    section: sub === "check" ? "check" : "install",
+  }
 }
 
 const IndexPage: React.FC<PageProps> = () => {
   const [tab, setTab] = React.useState<TabId>("updates")
+  const [section, setSection] = React.useState<SettingsSection>("install")
   const { updates, error, reload } = useUpdates()
   const count = updates?.length ?? 0
 
   React.useEffect(() => {
-    setTab(readTab())
-    const onHashChange = () => setTab(readTab())
+    const sync = () => {
+      const h = readHash()
+      setTab(h.tab)
+      setSection(h.section)
+    }
+    sync()
+    const onHashChange = sync
     window.addEventListener("hashchange", onHashChange)
     return () => window.removeEventListener("hashchange", onHashChange)
   }, [])
 
   const select = (_: React.SyntheticEvent, id: TabId) => {
-    window.location.hash = id
+    window.location.hash = id === "settings" ? `settings/${section}` : id
     setTab(id)
+  }
+
+  const selectSection = (next: SettingsSection) => {
+    window.location.hash = `settings/${next}`
+    setSection(next)
   }
 
   return (
@@ -74,7 +90,7 @@ const IndexPage: React.FC<PageProps> = () => {
         </Toolbar>
       </AppBar>
       <Box component="main" sx={{ p: 3 }}>
-        {tab === "updates" ? <AvailableUpdates updates={updates} error={error} load={reload} /> : <SettingsPage />}
+        {tab === "updates" ? <AvailableUpdates updates={updates} error={error} load={reload} /> : <SettingsPage section={section} onSectionChange={selectSection} />}
       </Box>
     </>
   )

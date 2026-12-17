@@ -26,6 +26,8 @@ import {
   TableHead,
   TableRow,
   TextField,
+  Tab,
+  Tabs,
   Typography,
 } from "@mui/material"
 import EditIcon from "@mui/icons-material/Edit"
@@ -86,6 +88,7 @@ function installStyleItems() {
 }
 
 type Section = "install" | "check"
+export type SettingsSection = Section
 
 type EditDialogProps = {
   section: Section
@@ -224,7 +227,12 @@ type Data = {
   defaults: Defaults
 }
 
-const SettingsPage: React.FC = () => {
+type SettingsPageProps = {
+  section: SettingsSection
+  onSectionChange: (section: SettingsSection) => void
+}
+
+const SettingsPage: React.FC<SettingsPageProps> = ({ section, onSectionChange }) => {
   const [data, setData] = React.useState<Data | null>(null)
   const [error, setError] = React.useState<string | null>(null)
   const [editing, setEditing] = React.useState<{
@@ -305,14 +313,26 @@ const SettingsPage: React.FC = () => {
 
   return (
     <>
-      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
+      <Tabs
+        value={section}
+        onChange={(_, id: SettingsSection) => onSectionChange(id)}
+        aria-label="Settings sections"
+        sx={{ mb: 3, borderBottom: 1, borderColor: "divider" }}
+      >
+        <Tab value="install" label="When to install updates" />
+        <Tab value="check" label="When to check for updates" />
+      </Tabs>
+
+      {section === "install" && (
+        <>
+      <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
         When to install updates...
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Updates are installed automatically, in the maintenance window or as soon as possible, once they have been available long enough.
       </Typography>
 
-      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 1, mt: 1 }}>
         Maintenance window
       </Typography>
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
@@ -341,7 +361,7 @@ const SettingsPage: React.FC = () => {
         </Stack>
       </Paper>
 
-      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 1, mt: 1 }}>
         Defaults
       </Typography>
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
@@ -355,7 +375,7 @@ const SettingsPage: React.FC = () => {
         </Stack>
       </Paper>
 
-      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 1, mt: 1 }}>
         Per-entity overrides
       </Typography>
       <Box sx={{ mb: 5 }}>
@@ -389,16 +409,19 @@ const SettingsPage: React.FC = () => {
         )}
       </Box>
 
-      <Divider sx={{ mb: 4 }} />
+        </>
+      )}
 
-      <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
+      {section === "check" && (
+        <>
+      <Typography variant="h4" component="h2" sx={{ mb: 1 }}>
         When to check for updates...
       </Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         How often each entity is asked to look for a new version.
       </Typography>
 
-      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 1, mt: 1 }}>
         Default
       </Typography>
       <Paper variant="outlined" sx={{ p: 2, mb: 3 }}>
@@ -407,7 +430,7 @@ const SettingsPage: React.FC = () => {
         )}
       </Paper>
 
-      <Typography variant="h6" component="h3" sx={{ mb: 1 }}>
+      <Typography variant="h6" component="h3" sx={{ mb: 1, mt: 1 }}>
         Per-entity overrides
       </Typography>
       {table(
@@ -419,6 +442,8 @@ const SettingsPage: React.FC = () => {
           </TableCell>
         ),
         "check",
+      )}
+        </>
       )}
 
       {defaultError && (

@@ -1,6 +1,9 @@
+# v0.1.31
+ * [`b37d24f4`](https://github.com/lucaspopp0/hass-updatemanager/commit/b37d24f4) Settings page typography and sub-tabs (#70)
+
+
 # v0.1.30
  * [`59278a00`](https://github.com/lucaspopp0/hass-updatemanager/commit/59278a00) Show live install progress on Available Updates (#65)
-
 
 # v0.1.29
  * [`9eec48b4`](https://github.com/lucaspopp0/hass-updatemanager/commit/9eec48b4) Remove count badge when there are no updates (#69)
