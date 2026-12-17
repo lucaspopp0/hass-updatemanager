@@ -1,8 +1,9 @@
 import * as React from "react"
 import type { HeadFC, PageProps } from "gatsby"
-import { AppBar, Box, Tab, Tabs, Toolbar, Typography } from "@mui/material"
+import { AppBar, Badge, Box, Tab, Tabs, Toolbar, Typography } from "@mui/material"
 
 import AvailableUpdates from "../components/AvailableUpdates"
+import { useUpdates } from "../components/useUpdates"
 import SettingsPage from "../components/SettingsPage"
 
 const TABS = [
@@ -21,6 +22,8 @@ const readTab = (): TabId => {
 
 const IndexPage: React.FC<PageProps> = () => {
   const [tab, setTab] = React.useState<TabId>("updates")
+  const { updates, error, reload } = useUpdates()
+  const count = updates?.length ?? 0
 
   React.useEffect(() => {
     setTab(readTab())
@@ -43,13 +46,33 @@ const IndexPage: React.FC<PageProps> = () => {
           </Typography>
           <Tabs value={tab} onChange={select} aria-label="Navigation" sx={{ alignSelf: "flex-end" }}>
             {TABS.map(t => (
-              <Tab key={t.id} value={t.id} label={t.label} />
+              <Tab
+                key={t.id}
+                value={t.id}
+                label={
+                  t.id === "updates" ? (
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                      {t.label}
+                      {/* Rendered inline (not overlaid) because Tab clips overflowing content */}
+                      <Badge
+                        badgeContent={count}
+                        color="primary"
+                        max={99}
+                        sx={{ "& .MuiBadge-badge": { position: "static", transform: "none" } }}
+                      />
+                    </Box>
+                  ) : (
+                    t.label
+                  )
+                }
+                aria-label={t.id === "updates" && count > 0 ? `${t.label}, ${count} available` : undefined}
+              />
             ))}
           </Tabs>
         </Toolbar>
       </AppBar>
       <Box component="main" sx={{ p: 3 }}>
-        {tab === "updates" ? <AvailableUpdates /> : <SettingsPage />}
+        {tab === "updates" ? <AvailableUpdates updates={updates} error={error} load={reload} /> : <SettingsPage />}
       </Box>
     </>
   )
