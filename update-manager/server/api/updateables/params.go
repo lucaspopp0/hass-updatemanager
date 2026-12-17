@@ -35,6 +35,7 @@ type Update struct {
 	LatestVersion    string `json:"latestVersion"`
 	UpdateAvailable  bool   `json:"updateAvailable"`
 	InProgress       bool   `json:"inProgress" doc:"An install is running right now"`
+	Progress         *int   `json:"progress,omitempty" minimum:"0" maximum:"100" doc:"Install progress in percent while installing; absent when the integration does not report it"`
 
 	AutoInstall AutoInstall `json:"autoInstall" enum:"none,eligible,waiting,manual" doc:"none: no update; eligible: will be installed automatically (in the next maintenance window, or right away for the immediate install style); waiting: the latest version has not soaked long enough; manual: the install style is manual, so it is never installed automatically"`
 
