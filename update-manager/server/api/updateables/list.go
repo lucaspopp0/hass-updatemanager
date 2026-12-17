@@ -3,10 +3,12 @@ package updateables
 import (
 	"context"
 	"errors"
+	"math"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/lucaspopp0/hass-update-manager/update-manager/api/updateconfigs"
+	"github.com/lucaspopp0/hass-update-manager/update-manager/homeassistant"
 	"github.com/lucaspopp0/hass-update-manager/update-manager/updatemanager"
 )
 
@@ -26,6 +28,7 @@ func list(lister Lister) func(context.Context, *struct{}) (*ListUpdateablesRespo
 				LatestVersion:    u.Attributes.LatestVersion,
 				UpdateAvailable:  u.UpdateAvailable(),
 				InProgress:       u.Attributes.InProgress,
+				Progress:         progress(u.Attributes),
 				AutoInstall:      AutoInstall(u.Gate),
 				InstallStyle:     updateconfigs.InstallStyle(u.InstallStyle),
 				EligibleAt:       u.EligibleAt,
@@ -54,4 +57,17 @@ func install(installer Installer) func(context.Context, *InstallInput) (*struct{
 			return nil, huma.Error502BadGateway("failed to start update", err)
 		}
 	}
+}
+
+// progress rounds Home Assistant's update_percentage to a whole percent. It is
+// only meaningful while an install is running.
+func progress(a homeassistant.UpdateAttributes) *int {
+	if !a.InProgress || a.UpdatePercentage == nil {
+		return nil
+	}
+
+	p := int(math.Round(*a.UpdatePercentage))
+	p = max(0, min(100, p))
+
+	return &p
 }

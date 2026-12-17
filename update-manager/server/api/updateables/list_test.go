@@ -103,3 +103,22 @@ func TestInstall(t *testing.T) {
 		})
 	}
 }
+
+func TestProgress(t *testing.T) {
+	pct := func(f float64) *float64 { return &f }
+	intp := func(i int) *int { return &i }
+
+	for name, tc := range map[string]struct {
+		attrs homeassistant.UpdateAttributes
+		want  *int
+	}{
+		"installing with percentage": {homeassistant.UpdateAttributes{InProgress: true, UpdatePercentage: pct(42.6)}, intp(43)},
+		"installing, unknown":        {homeassistant.UpdateAttributes{InProgress: true}, nil},
+		"stale percentage ignored":   {homeassistant.UpdateAttributes{UpdatePercentage: pct(50)}, nil},
+		"clamped":                    {homeassistant.UpdateAttributes{InProgress: true, UpdatePercentage: pct(120)}, intp(100)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assert.Equal(t, tc.want, progress(tc.attrs))
+		})
+	}
+}

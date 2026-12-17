@@ -19,6 +19,10 @@ type UpdateAttributes struct {
 
 	InProgress bool `json:"in_progress"`
 
+	// UpdatePercentage is the install progress (0-100). Home Assistant reports
+	// null when the integration cannot tell, or when nothing is installing.
+	UpdatePercentage *float64 `json:"update_percentage"`
+
 	// More fields available
 }
 

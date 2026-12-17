@@ -37,6 +37,10 @@ export class Update {
     'latestVersion': string;
     'name': string;
     /**
+    * Install progress in percent while installing; absent when the integration does not report it
+    */
+    'progress'?: number;
+    /**
     * When the update is expected to install: the first maintenance window once it is eligible, or when it becomes eligible for the immediate install style. Absent when manual, not yet seen, or no update is available
     */
     'scheduledAt'?: Date;
@@ -94,6 +98,12 @@ export class Update {
             "baseName": "name",
             "type": "string",
             "format": ""
+        },
+        {
+            "name": "progress",
+            "baseName": "progress",
+            "type": "number",
+            "format": "int64"
         },
         {
             "name": "scheduledAt",
