@@ -21,7 +21,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH GOARM=${TARGETVARIANT#v} \
     go build -o /out/server .
 
 # Keep the Node version in sync with site/.nvmrc
-FROM --platform=$BUILDPLATFORM node:20.20.2 AS site-build
+FROM --platform=$BUILDPLATFORM node:26.15.1 AS site-build
 
 WORKDIR /site
 
