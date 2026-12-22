@@ -1,6 +1,9 @@
+# v0.1.32
+ * [`b7d54ade`](https://github.com/lucaspopp0/hass-updatemanager/commit/b7d54ade) Update dependency gatsby to v5.16.2 (#72)
+
+
 # v0.1.31
  * [`b37d24f4`](https://github.com/lucaspopp0/hass-updatemanager/commit/b37d24f4) Settings page typography and sub-tabs (#70)
-
 
 # v0.1.30
  * [`59278a00`](https://github.com/lucaspopp0/hass-updatemanager/commit/59278a00) Show live install progress on Available Updates (#65)
