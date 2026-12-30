@@ -1,6 +1,9 @@
+# v0.1.33
+ * [`d8a254e6`](https://github.com/lucaspopp0/hass-updatemanager/commit/d8a254e6) Update dependency gatsby to v5.16.3 (#73)
+
+
 # v0.1.32
  * [`b7d54ade`](https://github.com/lucaspopp0/hass-updatemanager/commit/b7d54ade) Update dependency gatsby to v5.16.2 (#72)
-
 
 # v0.1.31
  * [`b37d24f4`](https://github.com/lucaspopp0/hass-updatemanager/commit/b37d24f4) Settings page typography and sub-tabs (#70)
