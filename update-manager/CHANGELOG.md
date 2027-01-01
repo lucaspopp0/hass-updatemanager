@@ -1,6 +1,9 @@
+# v0.1.35
+ * [`8cdd43e3`](https://github.com/lucaspopp0/hass-updatemanager/commit/8cdd43e3) Update dependency gatsby to v5.16.5 (#75)
+
+
 # v0.1.34
  * [`6928eb0e`](https://github.com/lucaspopp0/hass-updatemanager/commit/6928eb0e) Update dependency gatsby to v5.16.4 (#74)
-
 
 # v0.1.33
  * [`d8a254e6`](https://github.com/lucaspopp0/hass-updatemanager/commit/d8a254e6) Update dependency gatsby to v5.16.3 (#73)
